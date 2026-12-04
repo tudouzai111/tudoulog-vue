@@ -1,9 +1,12 @@
 <script lang="ts" setup>
 import type { Card } from '@/types'
+import type { CardStats } from '@/composables/useArticleStats'
+import IconEye from '@/components/icons/IconEye.vue'
+import IconHeart from '@/components/icons/IconHeart.vue'
 
 defineProps<{
   card: Card
-  stats?: { views: number; likes: number } | null
+  stats?: CardStats | null
 }>()
 </script>
 
@@ -23,18 +26,11 @@ defineProps<{
           <time v-if="card.date" :datetime="card.date" class="article-time">{{ card.date }}</time>
           <span v-if="stats" class="card-stats">
             <span class="stat" title="浏览量">
-              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
+              <IconEye />
               {{ stats.views }}
             </span>
             <span class="stat" title="点赞">
-              <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path
-                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                />
-              </svg>
+              <IconHeart />
               {{ stats.likes }}
             </span>
           </span>

@@ -1,10 +1,10 @@
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useScrollListener } from '@/composables/useScrollListener'
 
 const visible = ref(false)
-let scrollHandler: (() => void) | null = null
 
-// 检查滚动位置
+// 滚动位置超过一屏多一点才出现
 const checkScroll = () => {
   visible.value = window.scrollY > 300
 }
@@ -17,37 +17,9 @@ const scrollToTop = () => {
   })
 }
 
-// 节流函数，定时器版
-// 定义一个泛型函数，T 是原函数类型，约束为接受任意参数且返回 void（常用于事件处理）
-function throttle<T extends (...args: unknown[]) => void>(
-  fn: T,
-  delay: number,
-): (...args: Parameters<T>) => void {
-  let timer: number | undefined
-
-  return function (this: unknown, ...args: Parameters<T>) {
-    if (timer !== undefined) return
-
-    timer = window.setTimeout(() => {
-      fn.apply(this, args)
-      timer = undefined
-    }, delay)
-  }
-}
-
-onMounted(() => {
-  // 初始检查
-  checkScroll()
-  // 使用节流后的滚动监听，避免频繁计算
-  scrollHandler = throttle(checkScroll, 100) as () => void
-  window.addEventListener('scroll', scrollHandler, { passive: true })
-})
-
-onUnmounted(() => {
-  if (scrollHandler) {
-    window.removeEventListener('scroll', scrollHandler)
-  }
-})
+// 原先这里自带一个 setTimeout 版 throttle，与另外两处滚动监听策略不一致；
+// 统一交给 rAF 节流的 composable
+useScrollListener(checkScroll)
 </script>
 
 <template>
@@ -56,8 +28,12 @@ onUnmounted(() => {
       v-if="visible"
       aria-label="返回顶部"
       class="back-to-top"
+      role="button"
+      tabindex="0"
       title="返回顶部"
       @click="scrollToTop"
+      @keydown.enter.prevent="scrollToTop"
+      @keydown.space.prevent="scrollToTop"
     >
       <svg
         aria-hidden="true"

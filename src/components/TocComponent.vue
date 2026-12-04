@@ -2,6 +2,7 @@
 import type { Heading } from '@/types'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import TocItem from '@/components/TocItem.vue'
+import { useScrollListener } from '@/composables/useScrollListener'
 
 const props = defineProps<{ headings: Heading[] }>()
 
@@ -9,20 +10,18 @@ const activeId = ref('')
 // 缓存标题的 offsetTop，也就是和最顶部元素的距离
 const headingOffsets = ref<{ id: string; top: number }[]>([])
 
+// 递归展平标题树：目录是任意层级渲染的（TocItem 递归），
+// 这里若只展开两层，挂在 h3 下面的 h4 就收集不到 offset，也就永远不会高亮
+function flattenHeadings(list: Heading[]): Heading[] {
+  return list.flatMap((heading) => [heading, ...flattenHeadings(heading.children ?? [])])
+}
+
 // 屏幕大小变化后，更新缓存（需要确保 DOM 已渲染）
 const updateOffsets = () => {
-  const offsets: { id: string; top: number }[] = []
-  props.headings.forEach((h) => {
-    const el = document.getElementById(h.id)
-    if (el) offsets.push({ id: h.id, top: el.offsetTop })
-    h.children?.forEach((child) => {
-      const childEl = document.getElementById(child.id)
-      if (childEl) offsets.push({ id: child.id, top: childEl.offsetTop })
-    })
-  })
-  // 按 top 值排序（确保顺序正确）
-  offsets.sort((a, b) => a.top - b.top)
-  headingOffsets.value = offsets
+  headingOffsets.value = flattenHeadings(props.headings)
+    .map((heading) => ({ id: heading.id, top: document.getElementById(heading.id)?.offsetTop }))
+    .filter((item): item is { id: string; top: number } => item.top !== undefined)
+    .sort((a, b) => a.top - b.top)
 }
 
 // 页面滚动后计算激活的id值
@@ -43,25 +42,9 @@ const handleScroll = () => {
   activeId.value = active
 }
 
-// 监听滚动
-let scrollHandler: (() => void) | null = null
-
-onMounted(() => {
-  // 等待 DOM 更新后首次计算偏移量
-  nextTick(() => {
-    updateOffsets()
-    handleScroll() // 初始化高亮
-  })
-
-  scrollHandler = () => handleScroll()
-  window.addEventListener('scroll', scrollHandler, { passive: true })
-  window.addEventListener('resize', updateOffsets) // 窗口大小改变时重新计算
-})
-
-onUnmounted(() => {
-  if (scrollHandler) window.removeEventListener('scroll', scrollHandler)
-  window.removeEventListener('resize', updateOffsets)
-})
+// 滚动时算高亮、窗口尺寸变化时重算 offset；
+// 监听与清理交给统一的 rAF 节流 composable
+useScrollListener(handleScroll, updateOffsets)
 
 // 如果 headings 发生变化（比如切换文章），重新计算
 watch(
