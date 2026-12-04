@@ -17,8 +17,10 @@ const isHome = computed(() => route.path === '/')
     <AppHeader />
     <main class="main-content">
       <router-view v-slot="{ Component }">
+        <!-- key 用路由名而非路径：文章之间跳转（同名路由）复用组件、
+             不会重算目录/重拉统计，跨页面时才有过渡 -->
         <transition appear mode="out-in" name="page">
-          <component :is="Component" :key="$route.path" />
+          <component :is="Component" :key="$route.name ?? $route.path" />
         </transition>
       </router-view>
     </main>

@@ -16,11 +16,11 @@ const emit = defineEmits<{
   (e: 'clickTag', tags: string): void
 }>()
 
-const isSelectMode = computed(() => props.mode === TAG_MODE[0])
-const isNavigateMode = computed(() => props.mode === TAG_MODE[1])
-const isReadonlyMode = computed(() => props.mode === TAG_MODE[2])
+const isSelectMode = computed(() => props.mode === TAG_MODE.SELECT)
+const isNavigateMode = computed(() => props.mode === TAG_MODE.NAVIGATE)
+const isReadonlyMode = computed(() => props.mode === TAG_MODE.READONLY)
 
-const isSelected = (tag: string) => props.modelValue?.includes(tag)
+const isSelected = (tag: string): boolean => props.modelValue.includes(tag)
 
 const handleTagClick = (tag: string) => {
   if (isReadonlyMode.value) return

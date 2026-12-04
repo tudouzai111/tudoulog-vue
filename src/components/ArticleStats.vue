@@ -1,5 +1,8 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue'
+import { ref, watch } from 'vue'
+import { fetchStatsWithRetry, sendStatsAction } from '@/utils/statsApi'
+import IconEye from '@/components/icons/IconEye.vue'
+import IconHeart from '@/components/icons/IconHeart.vue'
 
 const props = defineProps<{ slug: string }>()
 
@@ -9,79 +12,59 @@ const views = ref(0)
 const likes = ref(0)
 const liked = ref(false)
 
-const LIKE_KEY = `liked:${props.slug}`
-const VIEW_KEY = `viewed:${props.slug}`
+const storageKey = (prefix: string, slug: string) => `${prefix}:${slug}`
 
-async function fetchStats() {
-  // GET 返回 { [slug]: { views, likes } }（functions/api/stats.ts 的键控格式），
-  // POST 才直接返回 { views, likes }；之前把 GET 响应当裸对象解析，
-  // 取到 undefined，导致浏览量/点赞在二次访问时一直显示不出来
-  const res = await fetch(`/api/stats?slug=${encodeURIComponent(props.slug)}`)
-  if (!res.ok) throw new Error(String(res.status))
-  const json = (await res.json()) as Record<string, { views: number; likes: number }>
-  return json[props.slug] ?? { views: 0, likes: 0 }
-}
+// 竞态守卫：快速切换文章时，先发出的请求可能后返回，别把旧数据写到新文章上
+let requestId = 0
 
-async function sendAction(action: 'view' | 'like') {
-  const res = await fetch('/api/stats', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ slug: props.slug, action }),
-  })
-  if (!res.ok) throw new Error(String(res.status))
-  return (await res.json()) as { views: number; likes: number }
-}
+// 文章之间跳转时本组件会被复用（布局层按路由名做 key），所以不能只在 onMounted 取一次：
+// slug 一变就重置状态重新拉取
+async function load(slug: string) {
+  if (!slug) return
+  const id = ++requestId
+  available.value = false
+  views.value = 0
+  likes.value = 0
+  liked.value = false
 
-// 查询失败自动重试（瞬时网络抖动会导致统计闪没）
-async function fetchWithRetry() {
-  let lastError: unknown
-  for (let i = 0; i < 3; i++) {
-    try {
-      return await fetchStats()
-    } catch (error) {
-      lastError = error
-      await new Promise((resolve) => setTimeout(resolve, 800 * (i + 1)))
-    }
-  }
-  throw lastError
-}
-
-onMounted(async () => {
   try {
-    const stats = await fetchWithRetry()
+    const stats = await fetchStatsWithRetry(slug)
+    if (id !== requestId) return
     views.value = stats.views
     likes.value = stats.likes
     available.value = true
-    liked.value = localStorage.getItem(LIKE_KEY) === '1'
+    liked.value = localStorage.getItem(storageKey('liked', slug)) === '1'
   } catch {
-    available.value = false
     return
   }
 
-  // 浏览计数失败只影响计数，不隐藏整个组件
-  if (sessionStorage.getItem(VIEW_KEY) !== '1') {
-    sessionStorage.setItem(VIEW_KEY, '1')
-    try {
-      const after = await sendAction('view')
-      views.value = after.views
-    } catch {
-      // 忽略
-    }
+  // 浏览计数失败只影响计数，不隐藏整个组件；同一会话内同篇只计一次
+  const viewKey = storageKey('viewed', slug)
+  if (sessionStorage.getItem(viewKey) === '1') return
+  sessionStorage.setItem(viewKey, '1')
+  try {
+    const after = await sendStatsAction(slug, 'view')
+    if (id === requestId) views.value = after.views
+  } catch {
+    // 忽略
   }
-})
+}
+
+watch(() => props.slug, (slug) => void load(slug), { immediate: true })
 
 async function like() {
   if (liked.value) return
+  const slug = props.slug
   liked.value = true
-  localStorage.setItem(LIKE_KEY, '1')
+  localStorage.setItem(storageKey('liked', slug), '1')
   likes.value += 1 // 乐观更新
   try {
-    const after = await sendAction('like')
+    const after = await sendStatsAction(slug, 'like')
     views.value = after.views
     likes.value = after.likes
   } catch {
     liked.value = false
-    localStorage.removeItem(LIKE_KEY)
+    localStorage.removeItem(storageKey('liked', slug))
     likes.value -= 1
   }
 }
@@ -90,16 +73,7 @@ async function like() {
 <template>
   <span v-if="available" class="article-interactions">
     <span class="interaction-item" title="浏览量">
-      <svg
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-      >
-        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
+      <IconEye />
       {{ views }}
     </span>
     <button
@@ -109,17 +83,7 @@ async function like() {
       type="button"
       @click="like"
     >
-      <svg
-        aria-hidden="true"
-        :fill="liked ? 'currentColor' : 'none'"
-        stroke="currentColor"
-        stroke-width="2"
-        viewBox="0 0 24 24"
-      >
-        <path
-          d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-        />
-      </svg>
+      <IconHeart :filled="liked" />
       {{ likes }}
     </button>
   </span>

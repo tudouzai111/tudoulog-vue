@@ -1,11 +1,12 @@
 <script lang="ts" setup>
 import { useRoute, useRouter } from 'vue-router'
-import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
 import { articles, loadArticleComponent } from '@/utils/articleList'
 import type { Heading } from '@/types'
 import { SITE_URL } from '@/constants/site'
-import { slugify } from '@/utils/slugify'
+import { createSlugger } from '@/utils/slugify'
+import { useScrollListener } from '@/composables/useScrollListener'
 
 import 'github-markdown-css'
 import '@/styles/markdown-scheme.css'
@@ -26,11 +27,13 @@ const goToListWithTag = (tags: string) => {
   })
 }
 
-const articleId = route.params.id as string
-const article = computed(() => articles.find((a) => a.id === articleId))
+// 路由参数必须保持响应式：布局层按 route.name 复用组件后，
+// 上一篇/下一篇跳转不会再重新挂载本组件，用快照常量会一直停在旧文章上
+const articleId = computed(() => String(route.params.id ?? ''))
+const article = computed(() => articles.find((a) => a.id === articleId.value))
 
 // 按日期降序的列表里，当前文章的前一篇更新、后一篇更早
-const currentIndex = computed(() => articles.findIndex((a) => a.id === articleId))
+const currentIndex = computed(() => articles.findIndex((a) => a.id === articleId.value))
 const newerArticle = computed(() =>
   currentIndex.value > 0 ? articles[currentIndex.value - 1]! : null,
 )
@@ -45,7 +48,7 @@ const relatedArticles = computed(() => {
   const tags = article.value?.tags ?? []
   if (!tags.length) return []
   return articles
-    .filter((a) => a.id !== articleId)
+    .filter((a) => a.id !== articleId.value)
     .map((a) => ({ article: a, overlap: (a.tags ?? []).filter((t) => tags.includes(t)).length }))
     .filter((r) => r.overlap > 0)
     .sort((a, b) => b.overlap - a.overlap || b.article.date.localeCompare(a.article.date))
@@ -128,15 +131,11 @@ watch(lightboxSrc, (src) => {
   if (src) nextTick(() => lightboxEl.value?.focus())
 })
 
-onUnmounted(() => {
-  document.body.style.overflow = ''
-})
-
 const handleLightboxKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') lightboxSrc.value = ''
 }
 
-// 阅读进度条
+// 阅读进度条：滚动与窗口尺寸变化都只需重算一次百分比，rAF 节流交给 composable
 const readingProgress = ref(0)
 
 const updateReadingProgress = () => {
@@ -145,18 +144,10 @@ const updateReadingProgress = () => {
   readingProgress.value = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0
 }
 
-onMounted(() => {
-  window.addEventListener('scroll', updateReadingProgress, { passive: true })
-  window.addEventListener('resize', updateReadingProgress)
-  updateReadingProgress()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('scroll', updateReadingProgress)
-  window.removeEventListener('resize', updateReadingProgress)
-})
+useScrollListener(updateReadingProgress, updateReadingProgress)
 
 // 文末原文链接（复制分享用）
+const linkCopied = ref(false)
 const articleLink = computed(() => SITE_URL + route.path)
 
 const copyArticleLink = async () => {
@@ -165,23 +156,14 @@ const copyArticleLink = async () => {
   setTimeout(() => (linkCopied.value = false), 1500)
 }
 
-const linkCopied = ref(false)
-
 const contentRef = ref<HTMLElement | null>(null)
 const headings = ref<Heading[]>([])
 
 function generateTocTree(contentRef: HTMLElement): Heading[] {
   const elements = contentRef.querySelectorAll('h1, h2, h3, h4, h5, h6')
-  const slugCount = new Map<string, number>()
-
-  // 辅助：生成唯一 slug
-  const generateId = (text: string): string => {
-    const baseSlug = slugify(text) || 'heading'
-    const count = slugCount.get(baseSlug) || 0
-    const id = count === 0 ? baseSlug : `${baseSlug}-${count}`
-    slugCount.set(baseSlug, count + 1)
-    return id
-  }
+  // 与构建期（vite.config.ts 的 headingAnchorPlugin）共用同一份去重规则，
+  // 保证这里回填的 id 和构建期生成的一致
+  const nextSlug = createSlugger()
 
   // 核心：用栈维护层级关系
   const stack: Heading[] = [] // 栈顶是当前处理的父节点
@@ -197,7 +179,7 @@ function generateTocTree(contentRef: HTMLElement): Heading[] {
     // 生成/复用 id
     let id = el.id
     if (!id) {
-      id = generateId(title)
+      id = nextSlug(title)
       el.id = id // 回填 DOM，用于锚点跳转
     }
 
@@ -251,6 +233,12 @@ watch(
   },
   { immediate: true },
 )
+
+// 组件卸载时恢复 lightbox 打开期间锁定的页面滚动
+// （滚动/尺寸监听本身由 useScrollListener 自行清理）
+onUnmounted(() => {
+  document.body.style.overflow = ''
+})
 </script>
 
 <template>
@@ -261,7 +249,7 @@ watch(
       <!-- 封面区域 -->
       <header
         v-if="article.coverImage"
-        :style="`background-image: url(${article.coverImage})`"
+        :style="{ backgroundImage: `url('${article.coverImage}')` }"
         class="cover-wrapper"
       >
         <img :alt="article.title" :src="article.coverImage" class="article-cover" loading="eager" />
@@ -303,7 +291,7 @@ watch(
         </div>
         <div class="tags-position">
           <TagComponent
-            :mode="TAG_MODE[1]"
+            :mode="TAG_MODE.NAVIGATE"
             :tags="article.tags || []"
             @click-tag="goToListWithTag"
           />

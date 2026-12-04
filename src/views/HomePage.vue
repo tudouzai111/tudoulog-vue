@@ -1,14 +1,11 @@
 <script lang="ts" setup>
-import { inject, onMounted, onUnmounted, ref, type Ref } from 'vue'
-import { type Theme, THEMES } from '@/constants/theme.ts'
+import { inject, onMounted, onUnmounted, ref } from 'vue'
+import { THEMES, THEME_KEY } from '@/constants/theme.ts'
 
 const baseUrl = import.meta.env.BASE_URL
 
-// 注入主题
-const { activeTheme, setTheme } = inject('theme') as {
-  activeTheme: Ref<Theme>
-  setTheme: (theme: Theme) => void
-}
+// 注入主题：键与类型由 constants/theme.ts 收口，不再用字符串 key + as 断言
+const { activeTheme, setTheme } = inject(THEME_KEY)!
 
 // 打字机签名：想换就改这个数组
 const PHRASES = ['这里是土豆博客', '一个纯静态个人博客', '存放一些记录']
@@ -76,13 +73,13 @@ onUnmounted(() => {
 
         <div class="theme-picker">
           <button
-            v-for="theme in THEMES"
-            :key="theme"
-            :aria-label="`使用${theme === 'teal' ? '青绿' : theme === 'pink' ? '粉色' : '紫色'}主题`"
-            :class="[theme, { active: activeTheme === theme }]"
+            v-for="item in THEMES"
+            :key="item.id"
+            :aria-label="`使用${item.label}主题`"
+            :class="[item.id, { active: activeTheme === item.id }]"
             class="color-dot"
             type="button"
-            @click="setTheme(theme)"
+            @click="setTheme(item.id)"
           />
         </div>
       </div>

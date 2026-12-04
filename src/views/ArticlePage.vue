@@ -21,24 +21,27 @@ const clearSearch = () => {
   })
 }
 
-// 标签筛选
-const selectedTags = ref<string[]>([])
-watch(
-  () => route.query.tags,
-  (tags) => {
-    if (tags) {
-      if (typeof tags === 'string') {
-        selectedTags.value = tags.split(',').filter((tag) => tag.trim().length > 0)
-      }
-    }
+// 筛选条件全部以 URL 为唯一数据源：刷新、分享、前进/后退都能原样还原，
+// 也省掉了"本地 ref 改 → 写 URL → 再从 URL 同步回来"的来回踩踏
+const selectedTags = computed({
+  get: (): string[] => {
+    const raw = route.query.tags
+    if (typeof raw === 'string') return raw.split(',').filter((tag) => tag.trim().length > 0)
+    if (Array.isArray(raw)) return raw.filter((tag): tag is string => typeof tag === 'string')
+    return []
   },
-  { immediate: true },
-)
+  set: (tags: string[]) => {
+    const query = { ...route.query }
+    if (tags.length) query.tags = tags.join(',')
+    else delete query.tags
+    // 换筛选条件一律回到第一页
+    delete query.page
+    void router.replace({ query })
+  },
+})
+
 const removeTag = (tag: string) => {
-  const index = selectedTags.value.indexOf(tag)
-  if (index !== -1) {
-    selectedTags.value.splice(index, 1)
-  }
+  selectedTags.value = selectedTags.value.filter((item) => item !== tag)
 }
 const clearTags = () => {
   selectedTags.value = []
@@ -46,12 +49,11 @@ const clearTags = () => {
 
 // 筛选文章列表
 const filteredArticles = computed(() => {
+  const tags = selectedTags.value
+  const query = searchQuery.value.trim().toLowerCase()
   return articles.filter((a) => {
-    const matchTags =
-      selectedTags.value.length === 0 ||
-      (a.tags && selectedTags.value.every((tag) => a.tags.includes(tag)))
+    const matchTags = tags.length === 0 || (a.tags && tags.every((tag) => a.tags.includes(tag)))
 
-    const query = searchQuery.value.trim().toLowerCase()
     const matchSearch =
       query === '' ||
       a.title.toLowerCase().includes(query) ||
@@ -62,17 +64,28 @@ const filteredArticles = computed(() => {
   })
 })
 
-// 分页
-const currentPage = ref(1)
-// 一页最多显示几个
-const pageSize = ref(10)
-// 总共几页
-const totalPages = computed(() => Math.ceil(filteredArticles.value.length / pageSize.value))
+// 分页：一页 10 条（原来是 ref，但从没被修改过）；页码以 URL 为准，越界/非法值在 getter 里夹紧
+const PAGE_SIZE = 10
+const totalPages = computed(() => Math.ceil(filteredArticles.value.length / PAGE_SIZE))
+
+const currentPage = computed<number>({
+  get: () => {
+    const page = Number(route.query.page)
+    if (!Number.isInteger(page) || page < 1) return 1
+    return Math.min(page, Math.max(totalPages.value, 1))
+  },
+  set: (page) => {
+    const total = Math.max(totalPages.value, 1)
+    const target = Math.min(Math.max(Math.trunc(page) || 1, 1), total)
+    if (target === currentPage.value) return
+    void router.replace({ query: { ...route.query, page: target } })
+  },
+})
+
 // 当前页显示的文章
 const showArticles = computed(() => {
-  const startArticle = (currentPage.value - 1) * pageSize.value
-  const endArticle = startArticle + pageSize.value
-  return filteredArticles.value.slice(startArticle, endArticle)
+  const start = (currentPage.value - 1) * PAGE_SIZE
+  return filteredArticles.value.slice(start, start + PAGE_SIZE)
 })
 
 // 列表卡片的浏览量/点赞（D1 未配置时自动隐藏）
@@ -82,16 +95,15 @@ watch(
   (list) => void loadStats(list.map((a) => a.id)),
   { immediate: true },
 )
-// 当筛选或搜索导致过滤的文章列表变化时，重置当前页为第一页
-// 筛选标签后清除url的page参数
-watch(filteredArticles, () => {
-  currentPage.value = 1
-  const query: Record<string, string> = {}
-  if (selectedTags.value.length > 0) {
-    query.tags = selectedTags.value.join(',')
-  }
-  router.replace({ query })
+
+// 搜索词变化回第一页（标签筛选已由 selectedTags 的 setter 统一处理）
+watch(searchQuery, () => {
+  if (route.query.page === undefined) return
+  const query = { ...route.query }
+  delete query.page
+  void router.replace({ query })
 })
+
 // 页面输入跳转
 const inputPageNum = ref('')
 // 分页按钮显示逻辑：始终包含首末页和当前页，间隔用省略号占位
@@ -115,8 +127,8 @@ const showPageBtn = computed<PageItem[]>(() => {
   return result
 })
 // 切换页面
-const goToPage = (n: number) => {
-  router.replace({ query: { ...route.query, page: n } })
+const goToPage = (page: number) => {
+  currentPage.value = page
 }
 // 切换页码后页面回到最顶端
 watch(currentPage, () => {
@@ -124,15 +136,6 @@ watch(currentPage, () => {
     window.scrollTo({ top: 0, behavior: 'smooth' }) // 平滑滚动
   })
 })
-// 切换页码后修改currentPage值
-watch(
-  () => route.query.page,
-  (page) => {
-    const n = Number(page)
-    currentPage.value = !isNaN(n) && n >= 1 ? Math.min(n, totalPages.value) : 1
-  },
-  { immediate: true },
-)
 </script>
 
 <template>
@@ -218,7 +221,7 @@ watch(
         :disabled="currentPage === 1"
         aria-label="上一页"
         type="button"
-        @click="goToPage(--currentPage)"
+        @click="goToPage(currentPage - 1)"
       >
         上一页
       </button>
@@ -239,7 +242,7 @@ watch(
         :disabled="currentPage === totalPages"
         aria-label="下一页"
         type="button"
-        @click="goToPage(++currentPage)"
+        @click="goToPage(currentPage + 1)"
       >
         下一页
       </button>
