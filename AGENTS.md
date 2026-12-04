@@ -27,7 +27,7 @@ Markdown → Vue 组件分两层，改行为时别找错地方：
 坑：
 
 - Shiki 高亮语言集在 dev server 启动时从现有代码围栏收集一次；dev 期间新文章用新语言会静默降级为无高亮 `<pre>`，重启 dev server 才生效。
-- `slugify` 已收敛为单一实现 `src/utils/slugify.ts`：构建期 heading id（`vite.config.ts`）与运行时目录锚点（`src/views/ArticleDetail.vue`）import 同一份，要调规则只改这个文件。
+- `slugify` 与同一文档内的重名计数（`-1`/`-2`）都收在 `src/utils/slugify.ts`：`slugify` 负责字符规则、`createSlugger` 负责去重。构建期 heading id（`vite.config.ts`）与运行时目录锚点（`src/views/ArticleDetail.vue`）import 同一份，要调规则只改这个文件；构建期会在每篇文档渲染前重置计数，避免跨文章串号。
 
 ## 其他目录归属
 
@@ -37,6 +37,7 @@ Markdown → Vue 组件分两层，改行为时别找错地方：
 | 浏览量/点赞 API | `functions/api/stats.ts` | Cloudflare Pages Function，GET/POST `/api/stats`，依赖 D1 绑定 `DB`（无 wrangler 配置） |
 | CMS 后台 | `public/admin/` | Sveltia CMS 纯静态；本地调试流程见 README「内容管理后台」 |
 | 站点元数据 | `src/constants/site.ts` | `SITE_URL` 供 RSS / sitemap / canonical 使用，换域名改这里 |
+| 静态路由表 | `src/constants/routes.ts` | `STATIC_PAGES` 供路由与构建期 sitemap 共用（构建期在 Node 里跑，不能 import router 文件） |
 | 主题/颜色 | `src/constants/theme.ts` + `src/styles/` | 深浅色模式共用 |
 
 ## 部署

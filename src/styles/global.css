@@ -55,8 +55,6 @@
   --width: 1200px;
   --width-sm: 768px;
 
-  --delay: 0s;
-
   color-scheme: light;
 }
 
@@ -265,27 +263,6 @@ h6 {
   }
   100% {
     background-position: 200% 100%; /* 移动一个完整周期 */
-  }
-}
-
-/* 图片懒加载 */
-img[data-loading='true'] {
-  background: linear-gradient(
-    90deg,
-    var(--off-white) 25%,
-    var(--light-gray) 50%,
-    var(--off-white) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
   }
 }
 

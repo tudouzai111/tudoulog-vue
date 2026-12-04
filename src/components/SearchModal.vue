@@ -27,6 +27,10 @@ interface PagefindInstance {
 }
 
 let pagefindInstance: PagefindInstance | null = null
+// dev server / vite preview 没有构建产物，/pagefind/pagefind.js 必然加载失败：
+// 记住失败状态，否则每敲一个字都会重新 import 一次
+let indexFailed = false
+const indexMissing = ref(false)
 
 interface PagefindResult {
   data: () => Promise<{
@@ -37,9 +41,16 @@ interface PagefindResult {
 }
 
 async function loadPagefind(): Promise<PagefindInstance> {
+  if (indexFailed) throw new Error('pagefind index unavailable')
   if (!pagefindInstance) {
-    const url = '/pagefind/pagefind.js'
-    pagefindInstance = (await import(/* @vite-ignore */ url)) as PagefindInstance
+    try {
+      const url = '/pagefind/pagefind.js'
+      pagefindInstance = (await import(/* @vite-ignore */ url)) as PagefindInstance
+    } catch (error) {
+      indexFailed = true
+      indexMissing.value = true
+      throw error
+    }
   }
   return pagefindInstance
 }
@@ -175,7 +186,12 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKeydown))
           </div>
 
           <div ref="listRef" class="search-results">
-            <p v-if="!query.trim()" class="search-hint">输入关键词，全文搜索所有文章（Ctrl + K 随时唤起）</p>
+            <p v-if="indexMissing" class="search-hint">
+              当前环境没有全文索引（需 pnpm build 生成 Pagefind），线上站点可用
+            </p>
+            <p v-else-if="!query.trim()" class="search-hint">
+              输入关键词，全文搜索所有文章（Ctrl + K 随时唤起）
+            </p>
             <p v-else-if="searching" class="search-hint">搜索中…</p>
             <p v-else-if="!results.length" class="search-hint">没有找到相关内容</p>
             <button

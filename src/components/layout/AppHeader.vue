@@ -82,8 +82,8 @@ onUnmounted(() => {
 
         <!-- 下拉菜单 -->
         <Transition name="menu-pop">
-          <div v-if="menuOpen" class="menu-panel" role="menu">
-            <button class="menu-item" role="menuitem" type="button" @click="openSearchFromMenu">
+          <div v-if="menuOpen" class="menu-panel">
+            <button class="menu-item" type="button" @click="openSearchFromMenu">
               <svg
                 aria-hidden="true"
                 fill="none"
@@ -102,7 +102,6 @@ onUnmounted(() => {
             <button
               :title="themeLabel"
               class="menu-item"
-              role="menuitem"
               type="button"
               @click="cycleMode"
             >
@@ -154,7 +153,7 @@ onUnmounted(() => {
             </button>
 
             <!-- 归档 -->
-            <router-link class="menu-item" role="menuitem" to="/archive">
+            <router-link class="menu-item" to="/archive">
               <svg
                 aria-hidden="true"
                 fill="none"
@@ -172,15 +171,14 @@ onUnmounted(() => {
             </router-link>
 
             <!-- 后台管理：新标签页打开 -->
-            <a
-              aria-label="后台管理（新标签页打开）"
-              class="menu-item"
-              href="/admin/"
-              rel="noopener"
-              role="menuitem"
-              target="_blank"
-              @click="menuOpen = false"
-            >
+              <a
+                aria-label="后台管理（新标签页打开）"
+                class="menu-item"
+                href="/admin/"
+                rel="noopener"
+                target="_blank"
+                @click="menuOpen = false"
+              >
               <svg
                 aria-hidden="true"
                 fill="none"
