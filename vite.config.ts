@@ -16,7 +16,7 @@ import {
 import { articlePlugin } from './build/articlePlugin'
 import { devStatsApiPlugin } from './build/devStats'
 import { readImageSize } from './build/imageSize'
-import { slugify } from './src/utils/slugify'
+import { createSlugger } from './src/utils/slugify'
 import { SITE_URL } from './src/constants/site'
 
 // index.html 里的 og:url / canonical / og:image 与 src/constants/site.ts 保持单一来源，
@@ -69,7 +69,13 @@ function collectArticleLangs(): BuiltinLanguage[] {
 // 构建期为标题生成 id 和悬停锚点，运行时目录直接复用
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function headingAnchorPlugin(md: any) {
-  const slugs = new Map<string, number>()
+  // markdown-it 实例跨文件复用，重名计数必须按"篇"重置：
+  // 否则第二篇文章里的同名标题会接着第一篇的序号变成 xxx-1
+  let nextSlug = createSlugger()
+  md.core.ruler.push('tudou-reset-heading-slugs', () => {
+    nextSlug = createSlugger()
+  })
+
   const defaultOpen =
     md.renderer.rules.heading_open ||
     ((tokens: any, idx: any, options: any, env: any, self: any) =>
@@ -89,10 +95,7 @@ function headingAnchorPlugin(md: any) {
         .filter((c: any) => c.type === 'text' || c.type === 'code_inline')
         .map((c: any) => c.content)
         .join('')
-      const base = slugify(text) || 'heading'
-      const count = slugs.get(base) ?? 0
-      slugs.set(base, count + 1)
-      token.attrSet('id', count === 0 ? base : `${base}-${count}`)
+      token.attrSet('id', nextSlug(text))
     }
     return defaultOpen(tokens, idx, options, env, self)
   }

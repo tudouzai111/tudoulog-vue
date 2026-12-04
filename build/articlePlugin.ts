@@ -4,6 +4,7 @@ import MarkdownIt from 'markdown-it'
 import { parse as parseYaml } from 'yaml'
 import { escapeXml } from './xml'
 import { foldTags } from './tagFold'
+import { STATIC_PAGES } from '../src/constants/routes'
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '../src/constants/site'
 import type { Plugin, ViteDevServer } from 'vite'
 
@@ -244,6 +245,20 @@ ${rendered}
 `
 }
 
+// 站内绝对地址：文章 id 可能是中文文件名，XML 里合法但 URL 需按 RFC 3986 转义
+function pageUrl(path: string): string {
+  return SITE_URL + encodeURI(path)
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+// RSS 的 pubDate 必须是合法日期；frontmatter 缺 date 时 readArticles 会填"未知日期"，
+// 直接 new Date() 会写出 "Invalid Date" 到 feed 里
+function toRssDate(date: string): string | null {
+  const parsed = new Date(date)
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toUTCString()
+}
+
 export function articlePlugin(root: string): Plugin {
   let articles = readArticles(root)
   let words = readWords(root)
@@ -315,7 +330,6 @@ export function articlePlugin(root: string): Plugin {
     generateBundle() {
       const published = articles.filter((a) => !a.draft)
       const buildDate = new Date().toISOString().slice(0, 10)
-      const pageUrl = (path: string) => SITE_URL + path
 
       // robots.txt
       this.emitFile({
@@ -324,17 +338,18 @@ export function articlePlugin(root: string): Plugin {
         source: `User-agent: *\nAllow: /\n\nSitemap: ${pageUrl('/sitemap.xml')}\n`,
       })
 
-      // sitemap.xml
-      const staticPages = ['/', '/article', '/archive', '/word', '/about']
+      // sitemap.xml（lastmod 只接受合法日期，缺失则整项省略，避免写入脏值）
+      const sitemapEntry = (path: string, lastmod?: string) =>
+        [
+          '  <url>',
+          `    <loc>${pageUrl(path)}</loc>`,
+          ...(lastmod && ISO_DATE_RE.test(lastmod) ? [`    <lastmod>${lastmod}</lastmod>`] : []),
+          '  </url>',
+        ].join('\n')
+
       const sitemapUrls = [
-        ...staticPages.map(
-          (p) =>
-            `  <url>\n    <loc>${pageUrl(p)}</loc>\n    <lastmod>${buildDate}</lastmod>\n  </url>`,
-        ),
-        ...published.map(
-          (a) =>
-            `  <url>\n    <loc>${pageUrl(`/article/${a.id}`)}</loc>\n    <lastmod>${a.updated || a.date}</lastmod>\n  </url>`,
-        ),
+        ...STATIC_PAGES.map((page) => sitemapEntry(page, buildDate)),
+        ...published.map((a) => sitemapEntry(`/article/${a.id}`, a.updated || a.date)),
       ]
       this.emitFile({
         type: 'asset',
@@ -344,10 +359,19 @@ export function articlePlugin(root: string): Plugin {
 
       // rss.xml（RSS 2.0，摘要输出）
       const rssItems = published
-        .map(
-          (a) =>
-            `    <item>\n      <title>${escapeXml(a.title)}</title>\n      <link>${pageUrl(`/article/${a.id}`)}</link>\n      <guid isPermaLink="true">${pageUrl(`/article/${a.id}`)}</guid>\n      <pubDate>${new Date(a.date).toUTCString()}</pubDate>\n      <description>${escapeXml(a.excerpt)}</description>\n    </item>`,
-        )
+        .map((a) => {
+          const url = pageUrl(`/article/${a.id}`)
+          const pubDate = toRssDate(a.date)
+          return [
+            '    <item>',
+            `      <title>${escapeXml(a.title)}</title>`,
+            `      <link>${url}</link>`,
+            `      <guid isPermaLink="true">${url}</guid>`,
+            ...(pubDate ? [`      <pubDate>${pubDate}</pubDate>`] : []),
+            `      <description>${escapeXml(a.excerpt)}</description>`,
+            '    </item>',
+          ].join('\n')
+        })
         .join('\n')
       this.emitFile({
         type: 'asset',
