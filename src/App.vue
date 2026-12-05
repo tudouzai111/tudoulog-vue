@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { provide, ref } from 'vue'
+import { onErrorCaptured, provide, ref } from 'vue'
 import {
   DEFAULT_THEME,
   isTheme,
@@ -41,9 +41,64 @@ provide(THEME_KEY, {
   activeTheme,
   setTheme: applyTheme,
 })
+
+// 错误边界：子组件渲染抛错时 Vue 会中断整棵树渲染，页面直接变成一片空白。
+// 在根组件兜住并换成提示页，错误细节打到控制台方便排查。
+const hasError = ref(false)
+
+onErrorCaptured((error, _instance, info) => {
+  console.error('[tudoulog] 渲染出错：', error, info)
+  hasError.value = true
+  return false
+})
+
+const reload = () => window.location.reload()
 </script>
 <template>
   <div class="app">
-    <router-view />
+    <div v-if="hasError" class="app-error">
+      <p class="app-error-title">页面出错了</p>
+      <p class="app-error-hint">刷新通常能恢复；如果反复出现，可以把控制台里的报错发出来排查。</p>
+      <button class="app-error-btn" type="button" @click="reload">刷新页面</button>
+    </div>
+    <router-view v-else />
   </div>
 </template>
+
+<style scoped>
+.app-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  min-height: 100vh;
+  padding: var(--spacing-lg);
+  text-align: center;
+}
+
+.app-error-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--dark-gray);
+}
+
+.app-error-hint {
+  margin: 0;
+  max-width: 32rem;
+  color: var(--mid-gray);
+}
+
+.app-error-btn {
+  margin-top: var(--spacing);
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--main);
+  border: none;
+  border-radius: var(--border-radius-sm);
+  cursor: pointer;
+}
+</style>

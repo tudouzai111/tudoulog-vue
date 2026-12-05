@@ -4,14 +4,15 @@ import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
 import { articles, loadArticleComponent, prefetchArticle } from '@/utils/articleList'
 import type { Heading } from '@/types'
-import { SITE_URL } from '@/constants/site'
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '@/constants/site'
 import { createSlugger } from '@/utils/slugify'
-import { useScrollListener } from '@/composables/useScrollListener'
+import { applyPageMeta, resetPageMeta } from '@/utils/pageMeta'
 
 import 'github-markdown-css'
 import '@/styles/markdown-scheme.css'
 import '@/styles/article-common.css'
 import TocComponent from '@/components/TocComponent.vue'
+import ReadingProgress from '@/components/ReadingProgress.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import TagComponent from '@/components/TagComponent.vue'
 import ArticleStats from '@/components/ArticleStats.vue'
@@ -135,17 +136,6 @@ const handleLightboxKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') lightboxSrc.value = ''
 }
 
-// 阅读进度条：滚动与窗口尺寸变化都只需重算一次百分比，rAF 节流交给 composable
-const readingProgress = ref(0)
-
-const updateReadingProgress = () => {
-  const doc = document.documentElement
-  const max = doc.scrollHeight - window.innerHeight
-  readingProgress.value = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0
-}
-
-useScrollListener(updateReadingProgress, updateReadingProgress)
-
 // 文末原文链接（复制分享用）
 const linkCopied = ref(false)
 const articleLink = computed(() => SITE_URL + route.path)
@@ -220,8 +210,13 @@ watch(
   article,
   async (a) => {
     if (!a) return
-    // 设置标题为文章标题
-    document.title = a.title + '-土豆博客'
+    // 标题与 og / canonical 一起换成这篇文章的（index.html 里的默认标签是首页的）
+    applyPageMeta({
+      title: `${a.title}-${SITE_TITLE}`,
+      description: a.excerpt || SITE_DESCRIPTION,
+      path: route.path,
+      image: a.coverImage || undefined,
+    })
 
     const token = ++loadToken
     loadFailed.value = false
@@ -245,17 +240,18 @@ watch(
   { immediate: true },
 )
 
-// 组件卸载时恢复 lightbox 打开期间锁定的页面滚动
-// （滚动/尺寸监听本身由 useScrollListener 自行清理）
+// 组件卸载时恢复 lightbox 打开期间锁定的页面滚动，
+// 并把 og / canonical 还原成首页的（标题交给 router.afterEach）
 onUnmounted(() => {
   document.body.style.overflow = ''
+  resetPageMeta()
 })
 </script>
 
 <template>
   <article class="article-page">
     <!-- 阅读进度条 -->
-    <div aria-hidden="true" class="reading-progress" :style="{ width: readingProgress + '%' }" />
+    <ReadingProgress />
     <div v-if="article" class="article-card">
       <!-- 封面区域 -->
       <header
@@ -508,17 +504,6 @@ onUnmounted(() => {
 .ai-badge svg {
   width: 13px;
   height: 13px;
-}
-
-/* 阅读进度条：固定在视口最顶端（高于吸顶导航） */
-.reading-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 3px;
-  background: var(--main);
-  z-index: 50;
-  pointer-events: none;
 }
 
 /* 版权与分享 */
