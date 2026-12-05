@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { useLoadingBar } from '@/utils/useLoadingBar'
-const { isLoading, isDone } = useLoadingBar()
+import { useLoadingBar } from '@/composables/useLoadingBar'
+const { progress, visible } = useLoadingBar()
 </script>
 
 <template>
-  <div class="loading-bar" :class="{ active: isLoading, done: isDone }" />
+  <div
+    aria-hidden="true"
+    class="loading-bar"
+    :class="{ visible }"
+    :style="{ width: `${progress * 100}%` }"
+  />
 </template>
 
 <style scoped>
@@ -17,27 +22,14 @@ const { isLoading, isDone } = useLoadingBar()
   background: var(--main);
   z-index: 9999;
   opacity: 0;
-  /* 基础态只过渡 opacity，隐藏时 width 瞬间归零再淡出 */
-  transition: opacity 0.3s;
-}
-.loading-bar.active {
-  opacity: 1;
-  animation: loading 2s ease-in-out infinite; /* 加载中 0→90% 无限滑动 */
-}
-.loading-bar.done {
-  width: 100%;
-  animation: none;
-  /* 完成态：宽度平滑过渡到 100%，随后复位淡出 */
+  /* 宽度由 JS 逐帧推进（每 120ms 走一小步），这里只负责把离散跳变抹平；
+     完成时从当前值平滑冲到 100%，不再出现"归零重跑" */
   transition:
-    width 0.3s ease,
-    opacity 0.3s ease;
+    width 0.2s ease-out,
+    opacity 0.3s;
 }
-@keyframes loading {
-  0% {
-    width: 0;
-  }
-  100% {
-    width: 90%;
-  }
+
+.loading-bar.visible {
+  opacity: 1;
 }
 </style>

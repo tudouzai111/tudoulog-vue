@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { articles } from '@/utils/articleList.ts'
-import { useLoadingBar } from '@/utils/useLoadingBar.ts'
+import { useLoadingBar } from '@/composables/useLoadingBar.ts'
 
 const { start: startLoading, finish: finishLoading } = useLoadingBar()
 
