@@ -1,6 +1,14 @@
 # Cloudflare Pages 的自定义 HTTP 头（仅 CF Pages 读取；GH Pages 上只是个可公开访问的静态文本，无害）
 # 语法：<URL 匹配串> 下一行缩进一个 <header>。详见 CF Pages docs 的 _headers。
 
+# 入口 HTML 不能被长期缓存：部署后旧 index.html 引用的 content-hash chunk 已不存在，
+# 客户端只能靠 router.onError 整页跳转自愈（会多一次白屏）
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
 # 文件名带 content-hash，内容变了名字必变，可放心一年期 immutable
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

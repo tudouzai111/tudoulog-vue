@@ -8,6 +8,9 @@ import type { Plugin } from 'vite'
  *
  * 本地没有 D1；vite preview / 静态托管也不会带上 functions/ 目录，
  * 只有 pnpm dev 会经由本插件拿到数据（数值仅存于开发进程内存）。
+ *
+ * 限流（线上按 CF-Connecting-IP + Cache API 计数）只在边缘实现，
+ * 本地没有 caches，所以 dev 下可以反复点赞/刷浏览量，方便调试。
  */
 
 interface StatsRow {

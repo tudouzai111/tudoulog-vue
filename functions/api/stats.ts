@@ -45,6 +45,43 @@ function json(data: object, status = 200, headers: Record<string, string> = {}):
 // 换来把高频查询挡在 D1 之外（POST 不带缓存头，保证写入结果实时可见）
 const CACHEABLE = { 'cache-control': 'public, max-age=60' }
 
+// 刷量防护：同一 IP 对同一篇文章的同一动作，60 秒内只接受一次。
+// 用边缘 Cache API 计数而不是加 D1 表——线上无需做 schema 迁移。
+// 缓存是 best-effort（可能被驱逐），所以挡得住脚本、挡不住刻意绕过；
+// 任何异常都放行，绝不让限流逻辑本身把计数接口打挂。
+const RATE_LIMIT_SECONDS = 60
+
+interface CacheLike {
+  match(request: Request): Promise<Response | undefined>
+  put(request: Request, response: Response): Promise<void>
+}
+
+function edgeCache(): CacheLike | undefined {
+  // Cloudflare Workers 的 caches.default。这里用 unknown 收窄而不能直接引用全局 caches：
+  // 本项目没装 @cloudflare/workers-types，tsconfig.node.json 只带 node 类型
+  const storage = (globalThis as unknown as { caches?: { default?: CacheLike } }).caches
+  return storage?.default
+}
+
+async function isRateLimited(request: Request, slug: string, action: string): Promise<boolean> {
+  try {
+    const cache = edgeCache()
+    if (!cache) return false
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+    const key = new Request(
+      `https://ratelimit.tudoulog.invalid/${action}/${ip}/${encodeURIComponent(slug)}`,
+    )
+    if (await cache.match(key)) return true
+    await cache.put(
+      key,
+      new Response('1', { headers: { 'cache-control': `max-age=${RATE_LIMIT_SECONDS}` } }),
+    )
+    return false
+  } catch {
+    return false
+  }
+}
+
 async function readStats(db: D1DatabaseLike, slug: string): Promise<StatsRow> {
   const row = await db.prepare('SELECT views, likes FROM stats WHERE slug = ?')
     .bind(slug)
@@ -94,6 +131,9 @@ export async function onRequestPost(context: FunctionContext): Promise<Response>
     return json({ error: 'slug and action (view|like) are required' }, 400)
   }
   const column = action === 'view' ? 'views' : 'likes'
+  if (await isRateLimited(context.request, slug, action)) {
+    return json({ error: 'too many requests' }, 429)
+  }
   try {
     await context.env.DB.prepare(
       `INSERT INTO stats (slug, ${column}) VALUES (?, 1)
@@ -101,7 +141,8 @@ export async function onRequestPost(context: FunctionContext): Promise<Response>
     )
       .bind(slug)
       .run()
-    return json(await readStats(context.env.DB, slug), 200, CACHEABLE)
+    // 不带 CACHEABLE：写入后的结果必须实时可见
+    return json(await readStats(context.env.DB, slug))
   } catch {
     return json({ error: 'database unavailable' }, 500)
   }
