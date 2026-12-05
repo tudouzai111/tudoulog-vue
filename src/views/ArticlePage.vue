@@ -4,6 +4,7 @@ import { articles, prefetchArticle } from '@/utils/articleList'
 import CardComponent from '@/components/CardComponent.vue'
 import TagComponent from '@/components/TagComponent.vue'
 import { useArticleStats } from '@/composables/useArticleStats'
+import { useSearchModal } from '@/composables/useSearchModal'
 import '@/styles/article-common.css'
 import '@/styles/tag-common.css'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,15 +12,9 @@ import { useRoute, useRouter } from 'vue-router'
 const route = useRoute()
 const router = useRouter()
 
-// 搜索
-const searchQuery = ref('')
-
-const clearSearch = () => {
-  searchQuery.value = ''
-  nextTick(() => {
-    document.getElementById('search-input')?.focus()
-  })
-}
+// 搜索统一走全文搜索弹窗（Ctrl+K 的那个）。列表页不再原地过滤标题/摘要：
+// 两套搜索行为不一致会让人以为"搜不到"，入口仍留在这里方便发现
+const { open: openSearch } = useSearchModal()
 
 // 筛选条件全部以 URL 为唯一数据源：刷新、分享、前进/后退都能原样还原，
 // 也省掉了"本地 ref 改 → 写 URL → 再从 URL 同步回来"的来回踩踏
@@ -47,21 +42,11 @@ const clearTags = () => {
   selectedTags.value = []
 }
 
-// 筛选文章列表
+// 按标签筛选文章列表
 const filteredArticles = computed(() => {
   const tags = selectedTags.value
-  const query = searchQuery.value.trim().toLowerCase()
-  return articles.filter((a) => {
-    const matchTags = tags.length === 0 || (a.tags && tags.every((tag) => a.tags.includes(tag)))
-
-    const matchSearch =
-      query === '' ||
-      a.title.toLowerCase().includes(query) ||
-      a.excerpt?.toLowerCase().includes(query) ||
-      a.tags?.some((tag) => tag.toLowerCase().includes(query))
-
-    return matchTags && matchSearch
-  })
+  if (!tags.length) return articles
+  return articles.filter((a) => a.tags && tags.every((tag) => a.tags.includes(tag)))
 })
 
 // 分页：一页 10 条（原来是 ref，但从没被修改过）；页码以 URL 为准，越界/非法值在 getter 里夹紧
@@ -95,14 +80,6 @@ watch(
   (list) => void loadStats(list.map((a) => a.id)),
   { immediate: true },
 )
-
-// 搜索词变化回第一页（标签筛选已由 selectedTags 的 setter 统一处理）
-watch(searchQuery, () => {
-  if (route.query.page === undefined) return
-  const query = { ...route.query }
-  delete query.page
-  void router.replace({ query })
-})
 
 // 页面输入跳转
 const inputPageNum = ref('')
@@ -140,8 +117,13 @@ watch(currentPage, () => {
 
 <template>
   <div class="article-page">
-    <!--  搜索  -->
-    <div class="search">
+    <!--  搜索：点击唤起全文搜索弹窗（与 Ctrl+K 是同一个）  -->
+    <button
+      aria-label="打开全文搜索"
+      class="search search-trigger"
+      type="button"
+      @click="openSearch"
+    >
       <svg
         aria-hidden="true"
         class="search-icon"
@@ -153,18 +135,9 @@ watch(currentPage, () => {
         <circle cx="11" cy="11" r="8" />
         <path d="m21 21-4.35-4.35" />
       </svg>
-      <input
-        id="search-input"
-        v-model="searchQuery"
-        aria-label="搜索文章"
-        class="search-input"
-        placeholder="搜索标题、摘要或标签…"
-        type="text"
-      />
-      <button v-if="searchQuery" aria-label="清空搜索" class="clear-btn" @click="clearSearch">
-        ✕
-      </button>
-    </div>
+      <span class="search-trigger-text">搜索文章全文…</span>
+      <kbd class="search-trigger-kbd">Ctrl K</kbd>
+    </button>
     <!--  标签筛选  -->
     <div class="tag-bar">
       <div class="selected-tag-container">
@@ -218,7 +191,7 @@ watch(currentPage, () => {
       </router-link>
     </transition-group>
     <div v-else class="article-empty">
-      <h1>暂无文章</h1>
+      <h1>没有符合筛选条件的文章</h1>
     </div>
     <!--  分页  -->
     <nav v-if="filteredArticles.length > 0 && totalPages > 1" aria-label="分页导航" class="page">
@@ -299,33 +272,34 @@ watch(currentPage, () => {
   flex-shrink: 0;
 }
 
-.search-input {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--dark-gray);
-  font-size: 1rem;
-  padding: 0.25rem;
-}
-
-.search-input::placeholder {
-  color: var(--mid-gray);
-}
-
-.clear-btn {
-  background: none;
-  border: none;
-  color: var(--mid-gray);
+/* 搜索入口：外观沿用原搜索框（.search 提供边框/底色/圆角），点击唤起全文搜索弹窗 */
+.search-trigger {
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  padding: 0.25rem;
-  font-size: 1rem;
-  line-height: 1;
-  transition: var(--transition-fast);
 }
 
-.clear-btn:hover {
+.search-trigger:hover .search-icon {
   color: var(--dark-gray);
+}
+
+.search-trigger-text {
+  flex: 1;
+  padding: 0.25rem;
+  font-size: 1rem;
+  color: var(--mid-gray);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-trigger-kbd {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  color: var(--mid-gray);
+  border: 1px solid var(--light-gray);
+  border-radius: 6px;
 }
 
 /* 标签栏 */
