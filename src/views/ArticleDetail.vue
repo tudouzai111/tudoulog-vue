@@ -16,7 +16,6 @@ import ReadingProgress from '@/components/ReadingProgress.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import TagComponent from '@/components/TagComponent.vue'
 import ArticleStats from '@/components/ArticleStats.vue'
-import GiscusComments from '@/components/GiscusComments.vue'
 import { TAG_MODE } from '@/constants/tagMode.ts'
 
 const route = useRoute()
@@ -136,15 +135,8 @@ const handleLightboxKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape') lightboxSrc.value = ''
 }
 
-// 文末原文链接（复制分享用）
-const linkCopied = ref(false)
+// 文末版权声明里的原文链接
 const articleLink = computed(() => SITE_URL + route.path)
-
-const copyArticleLink = async () => {
-  const ok = await copyText(`${article.value?.title ?? ''}\n${articleLink.value}`)
-  linkCopied.value = ok
-  setTimeout(() => (linkCopied.value = false), 1500)
-}
 
 const contentRef = ref<HTMLElement | null>(null)
 const headings = ref<Heading[]>([])
@@ -375,19 +367,13 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <!-- 版权与分享 -->
+      <!-- 版权声明（CC BY-NC 4.0 要求署名） -->
       <footer class="article-license">
         <p class="license-text">
           本文作者：土豆仔 ·
           <a :href="articleLink" rel="noopener">原文链接</a> · 转载请注明出处（CC BY-NC 4.0）
         </p>
-        <button class="copy-link-btn" type="button" @click="copyArticleLink">
-          {{ linkCopied ? '已复制 ✓' : '复制链接' }}
-        </button>
       </footer>
-
-      <!-- 评论区（giscus，配置见 src/constants/giscus.ts） -->
-      <GiscusComments />
     </div>
     <BackToTop />
 
@@ -506,7 +492,7 @@ onUnmounted(() => {
   height: 13px;
 }
 
-/* 版权与分享 */
+/* 版权声明 */
 .article-license {
   display: flex;
   justify-content: space-between;
@@ -526,25 +512,6 @@ onUnmounted(() => {
 }
 
 .license-text a {
-  color: var(--main);
-}
-
-.copy-link-btn {
-  padding: 4px 12px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-family: inherit;
-  border: 1px solid var(--light-gray);
-  border-radius: var(--border-radius-sm);
-  background: var(--white);
-  color: var(--dark-gray);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  flex-shrink: 0;
-}
-
-.copy-link-btn:hover {
-  border-color: var(--main);
   color: var(--main);
 }
 
