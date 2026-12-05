@@ -2,6 +2,7 @@
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSearchModal } from '@/composables/useSearchModal'
+import { prefetchArticle } from '@/utils/articleList'
 
 const router = useRouter()
 const { isOpen, close, toggle } = useSearchModal()
@@ -96,6 +97,18 @@ function go(result: SearchResult) {
   close()
   query.value = ''
   router.push(result.url)
+}
+
+// 悬停结果时顺便预取正文，点进详情页时内容已经就绪
+function onResultHover(result: SearchResult, index: number) {
+  activeIndex.value = index
+  const id = result.url.replace(/^\/article\//, '')
+  try {
+    // pagefind 返回的可能是百分号编码后的路径，componentMap 的 key 是原始文件名
+    prefetchArticle(decodeURIComponent(id))
+  } catch {
+    prefetchArticle(id)
+  }
 }
 
 // 打开时聚焦输入框，清空旧状态
@@ -202,7 +215,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKeydown))
               class="search-item"
               type="button"
               @click="go(result)"
-              @mouseenter="activeIndex = index"
+              @mouseenter="onResultHover(result, index)"
             >
               <span class="search-item-title">{{ result.title }}</span>
               <span v-if="result.date" class="search-item-date">{{ result.date }}</span>

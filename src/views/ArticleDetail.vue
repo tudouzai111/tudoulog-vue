@@ -2,7 +2,7 @@
 import { useRoute, useRouter } from 'vue-router'
 import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type { Component } from 'vue'
-import { articles, loadArticleComponent } from '@/utils/articleList'
+import { articles, loadArticleComponent, prefetchArticle } from '@/utils/articleList'
 import type { Heading } from '@/types'
 import { SITE_URL } from '@/constants/site'
 import { createSlugger } from '@/utils/slugify'
@@ -207,8 +207,15 @@ function generateTocTree(contentRef: HTMLElement): Heading[] {
 
 // 懒加载的文章正文组件实例（shallowRef：组件对象不应被深度 reactive 包裹）
 const articleComp = shallowRef<Component | null>(null)
+// 正文 chunk 加载失败（离线 / 部署后旧 chunk 失效）时给出提示，而不是让骨架一直转
+const loadFailed = ref(false)
 
-// 文章组件为异步加载，需等待其渲染完成后才能提取标题生成目录
+// 竞态守卫：快速连点上一篇/下一篇时，先发出的 chunk 请求可能后返回
+let loadToken = 0
+
+// 文章组件为异步加载，需等待其渲染完成后才能提取标题生成目录。
+// 切换文章时不清空旧正文与旧目录——等新组件就绪后一次性替换，
+// 避免正文区出现一段空白；首次进入时 articleComp 为 null，由骨架占位。
 watch(
   article,
   async (a) => {
@@ -216,17 +223,21 @@ watch(
     // 设置标题为文章标题
     document.title = a.title + '-土豆博客'
 
-    // 清空旧内容与旧目录
-    articleComp.value = null
-    headings.value = []
-
-    const comp = await loadArticleComponent(a.id)
-    if (!comp) return
-
-    articleComp.value = comp
+    const token = ++loadToken
+    loadFailed.value = false
+    try {
+      const comp = await loadArticleComponent(a.id)
+      if (token !== loadToken) return
+      if (!comp) throw new Error(`article component missing: ${a.id}`)
+      articleComp.value = comp
+    } catch {
+      if (token === loadToken) loadFailed.value = true
+      return
+    }
 
     // 等待异步组件渲染进 DOM
     await nextTick()
+    if (token !== loadToken) return
     if (contentRef.value) {
       headings.value = generateTocTree(contentRef.value)
     }
@@ -303,6 +314,21 @@ onUnmounted(() => {
       <!-- 文章内容 -->
       <section class="article-content" @click="handleContentClick">
         <div ref="contentRef" class="markdown-body">
+          <!-- 正文 chunk 下载期间的占位：首次进入详情页时正文区不再是空的 -->
+          <div v-if="loadFailed" class="article-skeleton" role="alert">
+            <span class="skeleton-status">文章内容加载失败，请刷新页面重试。</span>
+          </div>
+          <div v-else-if="!articleComp" aria-busy="true" class="article-skeleton" role="status">
+            <span class="skeleton-status">正在加载文章内容…</span>
+            <span class="skeleton-line skeleton-h2"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line skeleton-short"></span>
+            <span class="skeleton-line skeleton-h3"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line"></span>
+            <span class="skeleton-line skeleton-short"></span>
+          </div>
           <component :is="articleComp" v-if="articleComp" />
         </div>
         <TocComponent :headings="headings" />
@@ -314,6 +340,8 @@ onUnmounted(() => {
           v-if="newerArticle"
           :to="`/article/${newerArticle.id}`"
           class="article-nav-link"
+          @focus="prefetchArticle(newerArticle.id)"
+          @mouseenter="prefetchArticle(newerArticle.id)"
         >
           <span class="nav-direction">← 上一篇</span>
           <span class="nav-title">{{ newerArticle.title }}</span>
@@ -323,6 +351,8 @@ onUnmounted(() => {
           v-if="olderArticle"
           :to="`/article/${olderArticle.id}`"
           class="article-nav-link align-end"
+          @focus="prefetchArticle(olderArticle.id)"
+          @mouseenter="prefetchArticle(olderArticle.id)"
         >
           <span class="nav-direction">下一篇 →</span>
           <span class="nav-title">{{ olderArticle.title }}</span>
@@ -338,6 +368,8 @@ onUnmounted(() => {
             :key="rel.article.id"
             :to="`/article/${rel.article.id}`"
             class="related-item"
+            @focus="prefetchArticle(rel.article.id)"
+            @mouseenter="prefetchArticle(rel.article.id)"
           >
             <span class="related-item-title">{{ rel.article.title }}</span>
             <span class="related-item-meta">
@@ -735,5 +767,57 @@ onUnmounted(() => {
 .lightbox-enter-from,
 .lightbox-leave-to {
   opacity: 0;
+}
+
+/* 正文加载占位：正文 chunk 首次下载期间撑住版面，避免正文区一片空白 */
+.article-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing);
+  padding: var(--spacing-xs) 0;
+}
+
+.skeleton-status {
+  color: var(--mid-gray);
+  font-size: 0.875rem;
+}
+
+.skeleton-line {
+  display: block;
+  height: 1rem;
+  border-radius: var(--border-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--off-white) 25%,
+    var(--light-gray) 50%,
+    var(--off-white) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s infinite;
+}
+
+.skeleton-h2 {
+  width: 46%;
+  height: 1.5rem;
+  margin-top: var(--spacing-sm);
+}
+
+.skeleton-h3 {
+  width: 34%;
+  height: 1.25rem;
+  margin-top: var(--spacing-sm);
+}
+
+.skeleton-short {
+  width: 62%;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 </style>

@@ -42,3 +42,25 @@ export const articles: Article[] = articleMeta
 export function loadArticleComponent(id: string): Promise<Component> | undefined {
   return componentMap[id]?.()
 }
+
+// 已预取过的文章：动态 import 自带模块缓存，这里只是避免重复排队的定时器
+const prefetched = new Set<string>()
+let prefetchTimer: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * 预取文章正文 chunk——挂在文章链接的 hover / focus 上。
+ *
+ * 正文是按文章 id 分包的懒加载组件，不预取的话点进详情页要等 chunk 下载完才出内容，
+ * 中间正文区是空的。延迟 120ms 触发，避免鼠标快速划过列表时下载一堆根本不会看的文章。
+ */
+export function prefetchArticle(id: string): void {
+  if (prefetched.has(id)) return
+  const load = componentMap[id]
+  if (!load) return
+  if (prefetchTimer) clearTimeout(prefetchTimer)
+  prefetchTimer = setTimeout(() => {
+    prefetched.add(id)
+    // 失败就允许下次重试（离线 / 部署后旧 chunk 失效等）
+    load().catch(() => prefetched.delete(id))
+  }, 120)
+}

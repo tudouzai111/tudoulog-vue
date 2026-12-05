@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { articles } from '@/utils/articleList'
+import { articles, prefetchArticle } from '@/utils/articleList'
 
 // 按年份分组（articles 已按日期降序，年份天然从新到旧）
 const groups = computed(() => {
@@ -26,7 +26,12 @@ const groups = computed(() => {
       <ol class="year-list">
         <li v-for="article in list" :key="article.id" class="year-item">
           <time :datetime="article.date" class="item-date">{{ article.date.slice(5) }}</time>
-          <router-link :to="`/article/${article.id}`" class="item-title">
+          <router-link
+            :to="`/article/${article.id}`"
+            class="item-title"
+            @focus="prefetchArticle(article.id)"
+            @mouseenter="prefetchArticle(article.id)"
+          >
             {{ article.title }}
           </router-link>
         </li>

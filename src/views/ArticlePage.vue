@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { computed, nextTick, ref, watch } from 'vue'
-import { articles } from '@/utils/articleList'
+import { articles, prefetchArticle } from '@/utils/articleList'
 import CardComponent from '@/components/CardComponent.vue'
 import TagComponent from '@/components/TagComponent.vue'
 import { useArticleStats } from '@/composables/useArticleStats'
@@ -203,7 +203,13 @@ watch(currentPage, () => {
       name="list"
       tag="div"
     >
-      <router-link v-for="article in showArticles" :key="article.id" :to="`/article/${article.id}`">
+      <router-link
+        v-for="article in showArticles"
+        :key="article.id"
+        :to="`/article/${article.id}`"
+        @focus="prefetchArticle(article.id)"
+        @mouseenter="prefetchArticle(article.id)"
+      >
         <CardComponent :card="article" :stats="statsMap[article.id] ?? null">
           <template #tags>
             <TagComponent v-model="selectedTags" :tags="article.tags || []" />
