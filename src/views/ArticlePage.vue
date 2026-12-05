@@ -279,8 +279,9 @@ watch(currentPage, () => {
   cursor: pointer;
 }
 
-.search-trigger:hover .search-icon {
-  color: var(--dark-gray);
+/* 悬停反馈与下方的标签筛选栏保持一致 */
+.search-trigger:hover {
+  box-shadow: var(--shadow-hover);
 }
 
 .search-trigger-text {
