@@ -329,7 +329,6 @@ export function articlePlugin(root: string): Plugin {
     },
     generateBundle() {
       const published = articles.filter((a) => !a.draft)
-      const buildDate = new Date().toISOString().slice(0, 10)
 
       // robots.txt
       this.emitFile({
@@ -348,7 +347,8 @@ export function articlePlugin(root: string): Plugin {
         ].join('\n')
 
       const sitemapUrls = [
-        ...STATIC_PAGES.map((page) => sitemapEntry(page, buildDate)),
+        // 静态页内容不随构建变化，写构建日期会让搜索引擎误以为每次部署都更新过
+        ...STATIC_PAGES.map((page) => sitemapEntry(page)),
         ...published.map((a) => sitemapEntry(`/article/${a.id}`, a.updated || a.date)),
       ]
       this.emitFile({

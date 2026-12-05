@@ -158,7 +158,7 @@ watch(currentPage, () => {
         v-model="searchQuery"
         aria-label="搜索文章"
         class="search-input"
-        placeholder="搜索文章..."
+        placeholder="搜索标题、摘要或标签…"
         type="text"
       />
       <button v-if="searchQuery" aria-label="清空搜索" class="clear-btn" @click="clearSearch">

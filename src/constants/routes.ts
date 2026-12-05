@@ -6,5 +6,3 @@
  * 新增页面时在这里加一行，路由与 sitemap 同时生效，不会再漏。
  */
 export const STATIC_PAGES = ['/', '/article', '/archive', '/word', '/about'] as const
-
-export type StaticPage = (typeof STATIC_PAGES)[number]
