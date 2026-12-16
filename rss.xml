@@ -5,8 +5,15 @@
     <link>https://tudoulog.pages.dev/</link>
     <description>土豆仔的纯静态个人博客：前端技术、工具折腾与日常记录。</description>
     <language>zh-CN</language>
-    <lastBuildDate>Sat, 05 Dec 2026 12:16:32 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 16 Dec 2026 03:50:27 GMT</lastBuildDate>
     <atom:link href="https://tudoulog.pages.dev/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>新版 JetBrains 编辑器配置内置 OpenCode</title>
+      <link>https://tudoulog.pages.dev/article/2026-12-16-%E6%96%B0%E7%89%88-jetbrains-%E7%BC%96%E8%BE%91%E5%99%A8%E9%85%8D%E7%BD%AE%E5%86%85%E7%BD%AE-opencode</link>
+      <guid isPermaLink="true">https://tudoulog.pages.dev/article/2026-12-16-%E6%96%B0%E7%89%88-jetbrains-%E7%BC%96%E8%BE%91%E5%99%A8%E9%85%8D%E7%BD%AE%E5%86%85%E7%BD%AE-opencode</guid>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <description>新版 JetBrains 编辑器可以连接 OpenCode、PI 等等 Harness 工具，但是目前功能还比较简陋等后续更新完善吧</description>
+    </item>
     <item>
       <title>opencode 配置爬虫插件</title>
       <link>https://tudoulog.pages.dev/article/2026-11-06-%E9%85%8D%E7%BD%AEopencode%E5%8A%A0%E7%88%AC%E8%99%AB%E5%B7%A5%E5%85%B7</link>
