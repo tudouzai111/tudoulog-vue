@@ -11,10 +11,11 @@
 - 🌗 浅色 / 深色 / 跟随系统 三态色彩模式
 - 🌈 Shiki 双主题代码高亮 + 代码复制按钮
 - 🏷️ 文章标签管理与筛选
-- 🔍 标题/摘要搜索、分页、文章目录导航
-- 🧭 上一篇/下一篇导航、阅读时长估算、图片点击放大
+- 🔍 全文搜索（Pagefind，Ctrl + K）、分页、文章目录导航
+- 🧭 上一篇/下一篇导航、阅读时长估算、阅读进度条、图片点击放大
+- 📊 浏览量与点赞（Cloudflare Pages Functions + D1）
+- 🎨 三套主色主题（青绿 / 粉 / 紫）+ 响应式设计，支持 prefers-reduced-motion
 - 📮 RSS 订阅（rss.xml）、sitemap.xml、robots.txt 自动生成
-- 🎨 响应式设计，支持 prefers-reduced-motion
 
 ## 截图
 
@@ -29,6 +30,8 @@
 - vite-plugin-vue-markdown（Markdown 转 Vue 组件）
 - Shiki（代码高亮，双主题）
 - github-markdown-css（文章排版）
+- Pagefind（构建期生成的全文搜索索引）
+- Cloudflare Pages Functions + D1（浏览量与点赞）
 
 ## 快速开始
 
@@ -69,6 +72,7 @@ coverImage: 'coverImage.webp'
 | `coverImage` |    | 封面图**文件名**（图片放在 `public/img/cover/` 下）        |
 | `updated`  |      | 更新日期 `YYYY-MM-DD`，用于 sitemap 的 lastmod             |
 | `draft`    |      | 设为 `true` 时文章不发布（不出现在列表，也不打进构建产物） |
+| `ai`       |      | 设为 `true` 时文章标注「AI 辅助」徽章 |
 
 文章内图片放到 `public/img/` 下，用根路径引用：`![说明](/img/xxx.webp)`。
 
@@ -92,7 +96,9 @@ coverImage: 'coverImage.webp'
 
 ```
 ├── build/              # 构建期插件（文章元数据提取、RSS/sitemap 生成）
+├── functions/          # Cloudflare Pages Functions（浏览量/点赞 API）
 ├── public/             # 静态资源（图片、图标、CMS 后台 admin/）
+├── scripts/            # 手动运维脚本（图片转 WebP、孤儿图检测）
 ├── src/
 │   ├── articles/       # Markdown 文章
 │   ├── components/     # 组件
