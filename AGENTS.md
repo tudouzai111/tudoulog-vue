@@ -29,6 +29,7 @@ Markdown → Vue 组件分两层，改行为时别找错地方：
 - Shiki 高亮语言集在 dev server 启动时从现有代码围栏收集一次；dev 期间新文章用新语言会静默降级为无高亮 `<pre>`，重启 dev server 才生效。
 - 正文组件按文章 id 分包懒加载（`loadArticleComponent`）：详情页正文区在 chunk 到达前显示骨架占位，切换文章时保留旧正文直到新组件就绪（不置 null）；列表、归档、搜索结果、上下篇、相关文章的链接都挂了 `prefetchArticle`（hover / focus 延迟 120ms 预取），点击时正文通常已经就绪。改加载行为要动 `src/utils/articleList.ts` 与 `src/views/ArticleDetail.vue`。
 - `slugify` 与同一文档内的重名计数（`-1`/`-2`）都收在 `src/utils/slugify.ts`：`slugify` 负责字符规则、`createSlugger` 负责去重。构建期 heading id（`vite.config.ts`）与运行时目录锚点（`src/views/ArticleDetail.vue`）import 同一份，要调规则只改这个文件；构建期会在每篇文档渲染前重置计数，避免跨文章串号。
+- Sveltia CMS 媒体路径配置的键名是 `public_folder`（不是 `public_path`）；字段级 `media_folder` 不带前导 `/` 时会按文章所在目录解析（封面图会落到 `src/articles/public/...` 并 404），所以封面字段必须写 `media_folder: /public/img/cover` + `public_folder: /img/cover`。
 
 ## 其他目录归属
 

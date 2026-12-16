@@ -5,7 +5,7 @@ tags:
   - opencode
   - JetBrains
 excerpt: 新版 JetBrains 编辑器可以连接 OpenCode、PI 等等 Harness 工具，但是目前功能还比较简陋等后续更新完善吧
-coverImage: public/img/cover/pasted-image-1797392588406.png
+coverImage: /img/cover/pasted-image-1797392588406.webp
 updated: 2026-12-16
 draft: false
 ai: false
@@ -17,9 +17,9 @@ ai: false
 
 编辑 `acp.json` 
 
-![](/public/img/20261216-114540.png)
+![](/img/20261216-114540.webp)
 
-![](/public/img/20261216-114616.png)
+![](/img/20261216-114616.webp)
 
 配置 `opencode` 
 
@@ -36,10 +36,10 @@ ai: false
 
 效果：
 
-![](/public/img/20261216-114750.png)
+![](/img/20261216-114750.webp)
 
 内置 opencode 的一个好处是可以直接勾选代码询问 ai，不用再在终端当前文件夹下手动打开 opencode 了：
 
-![](/public/img/20261216-114905.png)
+![](/img/20261216-114905.webp)
 
 缺点是目前这些功能还不完善，也不支持删除会话，看后续会不会更新完善吧

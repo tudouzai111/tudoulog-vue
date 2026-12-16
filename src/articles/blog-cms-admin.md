@@ -123,7 +123,7 @@ backend:
 
 site_url: https://你的博客地址
 media_folder: public/img
-public_path: /img
+public_folder: /img
 
 collections:
   # 文章集合：folder 指向 src/articles，字段和 frontmatter 一一对应
@@ -140,6 +140,8 @@ collections:
         name: coverImage
         widget: image
         required: false
+        media_folder: /public/img/cover
+        public_folder: /img/cover
       - { label: 草稿（开启后不发布）, name: draft, widget: boolean, default: false, required: false }
       - { label: 正文, name: body, widget: markdown }
 ```

@@ -20,7 +20,7 @@ site_url: https://tudoulog.pages.dev
 logo_url: /img/tudou.png
 
 media_folder: public/img
-public_path: /img
+public_folder: /img
 
 local_backend: true
 
@@ -61,8 +61,10 @@ collections:
         name: coverImage
         widget: image
         required: false
-        media_folder: public/img/cover
-        public_path: /img/cover
+        # Sveltia 的字段级 media_folder 不带前导 / 时会按文章所在目录解析（落到 src/articles/...），
+        # 必须从仓库根写起；public_folder 才是对外路径的键名（不是 public_path）
+        media_folder: /public/img/cover
+        public_folder: /img/cover
       - label: 更新日期
         name: updated
         widget: datetime
