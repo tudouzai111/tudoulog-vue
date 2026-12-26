@@ -39,8 +39,9 @@
 
 ## 2. 本地跑起来
 
+推荐在 GitHub 打开模板仓库后先点 **Fork** 创建自己的仓库（以后模板更新可以点 **Sync fork** 一键同步）；Fork 完再克隆自己的仓库（把地址换成你自己的）：
+
 ```bash
-# 1. 克隆仓库（把地址换成你自己的）
 git clone https://github.com/<你的用户名>/tudoulog-vue.git
 cd tudoulog-vue
 
