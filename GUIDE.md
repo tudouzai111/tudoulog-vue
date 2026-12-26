@@ -68,19 +68,19 @@ pnpm preview   # 本地预览 dist/
 
 所有个人化配置都集中在这几个地方，按顺序改一遍即可：
 
-| 位置 | 改什么 |
-| --- | --- |
-| `src/constants/site.ts` | `SITE_URL`（你的最终域名）、`SITE_TITLE`、`SITE_AUTHOR`、`SITE_DESCRIPTION` |
-| `src/constants/social.ts` | GitHub / Gitee / 邮箱等社交链接 |
-| `src/views/AboutPage.vue` | 关于页的介绍、项目地址、联系方式 |
-| `src/views/HomePage.vue` | 首页打字机文案 `PHRASES`、头像路径 |
-| `index.html` | 浏览器标题、`description`、Open Graph 标题/描述（`og:url` 等已用 `%SITE_URL%` 占位，构建时自动替换） |
-| `public/admin/config.yml` | CMS 后台配置（见第 10 节） |
-| `public/img/` | `tudou.png`（站点图标/分享图）、`tudouzai.webp`（首页头像）、`cover/`（文章封面） |
+| 位置                      | 改什么                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/constants/site.ts`   | `SITE_URL`（你的最终域名）、`SITE_TITLE`、`SITE_AUTHOR`、`SITE_DESCRIPTION`                          |
+| `src/constants/social.ts` | GitHub / Gitee / 邮箱等社交链接                                                                      |
+| `src/views/AboutPage.vue` | 关于页的介绍、项目地址、联系方式                                                                     |
+| `src/views/HomePage.vue`  | 首页打字机文案 `PHRASES`、头像路径                                                                   |
+| `index.html`              | 浏览器标题、`description`、Open Graph 标题/描述（`og:url` 等已用 `%SITE_URL%` 占位，构建时自动替换） |
+| `public/admin/config.yml` | CMS 后台配置（见第 10 节）                                                                           |
+| `public/img/`             | `tudou.png`（站点图标/分享图）、`tudouzai.webp`（首页头像）、`cover/`（文章封面）                    |
 
 `SITE_URL` 是唯一需要改的域名来源：RSS、sitemap、canonical、`index.html` 里的绝对地址都会在构建时换成它。换域名后记得重新构建部署。
 
-如果连「土豆博客」这个名字也要改，全局搜索 `土豆博客` 和站点作者名（默认 `博主`），把路由标题（`src/router/index.ts`）、页脚（`src/components/layout/AppFooter.vue`）、404 页里的字一并替换。
+如果连「土豆博客」这个名字也要改，全局搜索 `土豆博客` 和 `src/constants/site.ts` 里的作者名，把路由标题（`src/router/index.ts`）、页脚（`src/components/layout/AppFooter.vue`）、404 页里的字一并替换。
 
 ---
 
@@ -102,16 +102,16 @@ coverImage: 'coverImage.webp'
 正文内容……
 ```
 
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `title` | ✅ | 文章标题 |
-| `date` | ✅ | 发布日期，格式 `YYYY-MM-DD`，文章按日期倒序排列 |
-| `tags` | | 标签数组，用于分类筛选；大小写/别名会自动折算统一 |
-| `excerpt` | | 摘要，列表、RSS 展示；不填时构建期截取正文开头 |
-| `coverImage` | | 封面图**文件名**，图片放 `public/img/cover/`，这里只写 `xxx.webp` |
-| `updated` | | 更新日期 `YYYY-MM-DD`，用于 sitemap 的 lastmod |
-| `draft` | | `true` 时不发布（不进列表、不进构建产物、不进搜索索引） |
-| `ai` | | `true` 时文章显示「AI 辅助」徽章（列表和详情页都会显示） |
+| 字段         | 必填 | 说明                                                              |
+| ------------ | ---- | ----------------------------------------------------------------- |
+| `title`      | ✅   | 文章标题                                                          |
+| `date`       | ✅   | 发布日期，格式 `YYYY-MM-DD`，文章按日期倒序排列                   |
+| `tags`       |      | 标签数组，用于分类筛选；大小写/别名会自动折算统一                 |
+| `excerpt`    |      | 摘要，列表、RSS 展示；不填时构建期截取正文开头                    |
+| `coverImage` |      | 封面图**文件名**，图片放 `public/img/cover/`，这里只写 `xxx.webp` |
+| `updated`    |      | 更新日期 `YYYY-MM-DD`，用于 sitemap 的 lastmod                    |
+| `draft`      |      | `true` 时不发布（不进列表、不进构建产物、不进搜索索引）           |
+| `ai`         |      | `true` 时文章显示「AI 辅助」徽章（列表和详情页都会显示）          |
 
 - 文件名尽量避免空格和特殊字符（中文文件名也能用，URL 会自动编码）。
 - 正文图片一律写根路径 `/img/xxx.webp`，**不要**写 `/public/img/...`。
@@ -257,13 +257,14 @@ AI_MODEL=glm-4.7-flash,glm-4-flash-250414
    - `GITHUB_CLIENT_SECRET`
 
    得到一个 `https://<name>.<subdomain>.workers.dev` 地址（国内访问如遇 DNS 污染，建议给 Worker 绑定自定义域名或使用代理）。
+
 3. **填写 `public/admin/config.yml`**：
 
 ```yaml
 backend:
   name: github
-  repo: <你的GitHub用户名>/<仓库名>    # 私有仓库也可以
-  branch: master                        # 改成你的默认分支
+  repo: <你的GitHub用户名>/<仓库名> # 私有仓库也可以
+  branch: master # 改成你的默认分支
   base_url: https://<你的Worker域名>
 
 site_url: https://<你的博客域名>
