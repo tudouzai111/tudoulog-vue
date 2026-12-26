@@ -1,0 +1,245 @@
+<script lang="ts" setup>
+import type { Heading } from '@/types'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import TocItem from '@/components/TocItem.vue'
+import { useScrollListener } from '@/composables/useScrollListener'
+
+const props = defineProps<{ headings: Heading[] }>()
+
+const activeId = ref('')
+// 缓存标题的 offsetTop，也就是和最顶部元素的距离
+const headingOffsets = ref<{ id: string; top: number }[]>([])
+
+// 递归展平标题树：目录是任意层级渲染的（TocItem 递归），
+// 这里若只展开两层，挂在 h3 下面的 h4 就收集不到 offset，也就永远不会高亮
+function flattenHeadings(list: Heading[]): Heading[] {
+  return list.flatMap((heading) => [heading, ...flattenHeadings(heading.children ?? [])])
+}
+
+// 屏幕大小变化后，更新缓存（需要确保 DOM 已渲染）
+const updateOffsets = () => {
+  headingOffsets.value = flattenHeadings(props.headings)
+    .map((heading) => ({ id: heading.id, top: document.getElementById(heading.id)?.offsetTop }))
+    .filter((item): item is { id: string; top: number } => item.top !== undefined)
+    .sort((a, b) => a.top - b.top)
+}
+
+// 页面滚动后计算激活的id值
+const handleScroll = () => {
+  // 偏移量：吸顶导航高度 + 提前量，让高亮和视口内容对得上
+  const scrollY = window.scrollY + 110
+  const offsets = headingOffsets.value
+  if (!offsets.length) return
+
+  // 从后往前找最后一个 top <= scrollY 的标题
+  let active = offsets[0]!.id
+  for (let i = offsets.length - 1; i >= 0; i--) {
+    if (offsets[i]!.top <= scrollY) {
+      active = offsets[i]!.id
+      break
+    }
+  }
+  activeId.value = active
+}
+
+// 滚动时算高亮、窗口尺寸变化时重算 offset；
+// 监听与清理交给统一的 rAF 节流 composable
+useScrollListener(handleScroll, updateOffsets)
+
+// 如果 headings 发生变化（比如切换文章），重新计算
+watch(
+  () => props.headings,
+  () => {
+    nextTick(() => {
+      updateOffsets()
+      handleScroll()
+    })
+  },
+)
+
+// 定义点击处理函数
+const handleClick = (id: string) => {
+  const element = document.getElementById(id)
+  if (element) {
+    element.scrollIntoView({ behavior: 'smooth' })
+    if (!isWideScreen.value) {
+      toggleToc()
+    }
+  }
+}
+
+// 目录和按钮显示
+// 手动切换状态（窄屏下有效）
+const isTocVisible = ref(false)
+
+// 监听屏幕宽度变化
+const mediaQuery = window.matchMedia('(min-width: 768px)')
+// 当前是否为宽屏（>=768px）
+const isWideScreen = ref(mediaQuery.matches)
+const handleMediaChange = (e: MediaQueryListEvent) => {
+  isWideScreen.value = e.matches
+}
+
+onMounted(() => {
+  mediaQuery.addEventListener('change', handleMediaChange)
+})
+onUnmounted(() => {
+  mediaQuery.removeEventListener('change', handleMediaChange)
+})
+
+// 最终显示状态：宽屏始终显示，窄屏由手动切换决定
+const shouldShowToc = computed(() => {
+  return isWideScreen.value || isTocVisible.value
+})
+
+// 点击按钮切换
+const toggleToc = () => {
+  isTocVisible.value = !isTocVisible.value
+}
+</script>
+
+<template>
+  <button
+    v-if="headings.length"
+    :aria-expanded="isTocVisible"
+    aria-controls="toc-panel"
+    class="show-toc-btn"
+    type="button"
+    @click="toggleToc"
+  >
+    <span class="btn-text">{{ isTocVisible ? '收起' : '目录' }}</span>
+  </button>
+  <transition name="toc-slide">
+    <aside
+      v-if="headings.length"
+      v-show="shouldShowToc"
+      id="toc-panel"
+      aria-label="文章目录"
+      class="toc"
+    >
+      <div class="toc-header">
+        <h3 class="toc-title">目录导航</h3>
+      </div>
+      <nav class="toc-nav">
+        <ul class="toc-list">
+          <TocItem
+            v-for="heading in headings"
+            :key="heading.id"
+            :active-id="activeId"
+            :heading="heading"
+            @click="handleClick"
+          />
+        </ul>
+      </nav>
+    </aside>
+  </transition>
+
+  <!-- 遮罩层（窄屏） -->
+  <transition name="toc-slide">
+    <div
+      v-if="!isWideScreen && isTocVisible"
+      class="toc-overlay"
+      @click="isTocVisible = !isTocVisible"
+    />
+  </transition>
+</template>
+
+<style scoped>
+.show-toc-btn {
+  width: 48px;
+  position: fixed;
+  right: 20px;
+  bottom: 0;
+  background: var(--main);
+  color: #fff;
+  padding: 0.5rem;
+  font-weight: bold;
+  border: none;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: var(--transition);
+  z-index: 20;
+  cursor: pointer;
+}
+.show-toc-btn:hover {
+  background: var(--main);
+  box-shadow: var(--shadow-main);
+}
+.show-toc-btn:active {
+  transform: translateY(10px);
+}
+@media (min-width: 768px) {
+  .show-toc-btn {
+    display: none;
+  }
+}
+
+.toc {
+  position: sticky;
+  /* 76px = 吸顶导航条的高度，避免滑到顶栏底下 */
+  top: 76px;
+  max-height: calc(100vh - 90px);
+  width: 280px;
+  flex-shrink: 0;
+  background: var(--md-background);
+  padding: 0.5rem 1rem;
+  overflow-y: auto;
+  z-index: 10;
+}
+
+.toc-header {
+  margin-bottom: var(--spacing-sm);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: var(--border);
+}
+
+.toc-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--main);
+}
+
+.toc-nav {
+  overflow-y: auto;
+}
+
+.toc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.toc-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(2px);
+  z-index: 5;
+}
+
+@media (width < 768px) {
+  .toc {
+    width: 100%;
+    max-height: 50%;
+    height: 50%;
+    position: fixed;
+    left: 0;
+    top: auto;
+    bottom: 0;
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* 目录滑入动画 */
+  .toc-slide-enter-active,
+  .toc-slide-leave-active {
+    transition: var(--transition);
+  }
+
+  .toc-slide-enter-from,
+  .toc-slide-leave-to {
+    transform: translateY(20%);
+    opacity: 0;
+  }
+}
+</style>

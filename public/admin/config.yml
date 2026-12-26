@@ -1,0 +1,111 @@
+# 土豆博客内容管理后台（Sveltia CMS）配置
+# 访问入口：https://your-blog.pages.dev/admin/
+#
+# 详细的 OAuth 与 Worker 配置步骤见项目根目录 GUIDE.md「内容管理后台 CMS」：
+# 1. 在 GitHub 创建 OAuth App（callback 填 Worker 地址的 /callback）
+# 2. 部署 sveltia-cms-auth 到 Cloudflare Workers 并配置 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
+# 3. 把下面 backend.repo / branch / base_url 和 site_url 改成你自己的
+#
+# 本地调试：pnpm exec @sveltia/cms-proxy-server，然后访问
+# http://localhost:5173/admin/index.html
+
+backend:
+  name: github
+  repo: your-name/your-repo
+  branch: master
+  # sveltia-cms-auth Worker 地址（workers.dev 在国内可能无法访问，建议绑定自定义域名）
+  base_url: https://your-sveltia-cms-auth.workers.dev
+
+site_url: https://your-blog.pages.dev
+logo_url: /img/tudou.png
+
+media_folder: public/img
+public_folder: /img
+
+local_backend: true
+
+collections:
+  # 博客文章：与 src/articles/ 的书写约定一致，文件名即文章 ID
+  - name: articles
+    label: 文章
+    label_singular: 文章
+    folder: src/articles
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{slug}}'
+    extension: md
+    format: frontmatter
+    editor:
+      preview: false
+    sortable_fields: [date, title]
+    summary: '{{title}} - {{date}}'
+    fields:
+      - label: 标题
+        name: title
+        widget: string
+      - label: 发布日期
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD
+        date_format: YYYY-MM-DD
+        time_format: false
+      - label: 标签
+        name: tags
+        widget: list
+        required: false
+        default: []
+      - label: 摘要
+        name: excerpt
+        widget: text
+        required: false
+      - label: 封面图
+        name: coverImage
+        widget: image
+        required: false
+        # Sveltia 的字段级 media_folder 不带前导 / 时会按文章所在目录解析（落到 src/articles/...），
+        # 必须从仓库根写起；public_folder 才是对外路径的键名（不是 public_path）
+        media_folder: /public/img/cover
+        public_folder: /img/cover
+      - label: 更新日期
+        name: updated
+        widget: datetime
+        required: false
+        format: YYYY-MM-DD
+        date_format: YYYY-MM-DD
+        time_format: false
+      - label: 草稿（开启后不发布）
+        name: draft
+        widget: boolean
+        default: false
+        required: false
+      - label: AI 辅助
+        name: ai
+        widget: boolean
+        default: false
+        required: false
+      - label: 正文
+        name: body
+        widget: markdown
+
+  # 废话（微型博客）：每条一个 md 文件，存放在 src/words/
+  - name: words
+    label: 废话
+    label_singular: 废话
+    folder: src/words
+    create: true
+    slug: '{{year}}-{{month}}-{{day}}-{{hour}}{{minute}}'
+    extension: md
+    format: frontmatter
+    editor:
+      preview: false
+    sortable_fields: [date]
+    summary: '{{date}}'
+    fields:
+      - label: 日期
+        name: date
+        widget: datetime
+        format: YYYY-MM-DD
+        date_format: YYYY-MM-DD
+        time_format: false
+      - label: 内容
+        name: body
+        widget: text

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <meta
+      content="一个纯静态个人博客：前端技术、工具折腾与日常记录。"
+      name="description"
+    />
+    <meta content="#ffffff" media="(prefers-color-scheme: light)" name="theme-color" />
+    <meta content="#15171c" media="(prefers-color-scheme: dark)" name="theme-color" />
+    <meta content="土豆博客" property="og:site_name" />
+    <meta content="土豆博客 - 个人博客" property="og:title" />
+    <meta content="一个纯静态个人博客：前端技术、工具折腾与日常记录。" property="og:description" />
+    <meta content="website" property="og:type" />
+    <meta content="%SITE_URL%/" property="og:url" />
+    <meta content="%SITE_URL%/img/tudou.png" property="og:image" />
+    <meta content="zh_CN" property="og:locale" />
+    <meta content="summary" name="twitter:card" />
+    <link href="%SITE_URL%/" rel="canonical" />
+    <!-- 首页 LCP 元素是 Vue 渲染的头像，预加载让它尽早被发现 -->
+    <link
+      as="image"
+      fetchpriority="high"
+      href="/img/tudouzai.webp"
+      rel="preload"
+    />
+    <title>土豆博客 - 个人博客</title>
+    <link href="/img/tudou.png" rel="icon" type="image/png" />
+    <script>
+      // 首屏渲染前确定色彩模式与主色：避免深色用户看到白屏闪烁，
+      // 也避免选过粉/紫的用户先看到一瞬默认青色
+      ;(function () {
+        var mode = 'auto'
+        var theme = ''
+        try {
+          mode = localStorage.getItem('colorMode') || 'auto'
+          theme = localStorage.getItem('theme') || ''
+        } catch (e) {}
+        var dark =
+          mode === 'dark' ||
+          (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        var root = document.documentElement
+        root.setAttribute('data-color-scheme', dark ? 'dark' : 'light')
+        // 只认三种合法主色，脏值忽略（与 src/constants/theme.ts 的 THEMES 对应）
+        if (theme === 'teal' || theme === 'pink' || theme === 'purple') {
+          root.style.setProperty('--main', 'var(--' + theme + ')')
+          root.style.setProperty('--main-light', 'var(--' + theme + '-light)')
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script src="/src/main.ts" type="module"></script>
+  </body>
+</html>

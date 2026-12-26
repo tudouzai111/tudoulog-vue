@@ -1,0 +1,278 @@
+:root {
+  /* 中性色 - 亮度从 100% 到 20% */
+  --white: oklch(100% 0 0); /* 纯白背景 */
+  --off-white: oklch(98% 0.005 0 / 0.8); /* 极浅灰，用于卡片背景 */
+  --light-gray: oklch(90% 0.01 0); /* 浅灰，用于分割线 */
+  --mid-gray: oklch(55% 0.02 0); /* 中灰，用于次要文字（55% 保证浅底 4.5:1 对比度） */
+  --dark-gray: oklch(25% 0.02 0); /* 深灰，用于正文 */
+
+  /* 主色 - 感知均匀的高亮度五色板 */
+  --teal: oklch(75% 0.18 170);
+  --pink: oklch(75% 0.17 20);
+  --purple: oklch(70% 0.16 290);
+
+  /* 浅色 - 用于 hover 等状态 */
+  --teal-light: oklch(85% 0.12 170);
+  --pink-light: oklch(85% 0.11 20);
+  --purple-light: oklch(80% 0.1 290);
+
+  /* 主色 */
+  --main: var(--teal);
+  --main-light: var(--teal-light);
+
+  /* 文章详情页 */
+  --md-background: oklch(100% 0 0);
+
+  /* 阴影 */
+  --shadow:
+    0 4px 8px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.16);
+  --shadow-hover:
+    0 12px 24px rgba(0, 0, 0, 0.08), 0 6px 12px rgba(0, 0, 0, 0.1), 0 3px 6px rgba(0, 0, 0, 0.05);
+  --shadow-main:
+    0 8px 16px oklch(from var(--main) l c h / 0.25), 0 4px 8px oklch(from var(--main) l c h / 0.2),
+    0 2px 4px oklch(from var(--main) l c h / 0.3);
+
+  /* 边框 */
+  --border: 1px solid var(--light-gray);
+  --border-radius-sm: 8px;
+  --border-radius: 12px;
+  --border-radius-lg: 16px;
+
+  /* 过渡 */
+  --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 间距 */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+
+  color-scheme: light;
+}
+
+/* 深色模式由 JS 在 html 上设置 data-color-scheme（index.html 内联脚本首屏前生效），
+   不再依赖 prefers-color-scheme 媒体查询，以支持手动三态切换 */
+[data-color-scheme='dark'] {
+  --white: oklch(16% 0.012 260); /* 深色背景，带一点冷调 */
+  --off-white: oklch(21% 0.014 260 / 0.8);
+  --light-gray: oklch(30% 0.02 260);
+  --mid-gray: oklch(62% 0.02 260);
+  --dark-gray: oklch(92% 0.005 260); /* 亮色文字 */
+  --md-background: oklch(19% 0.014 260);
+
+  /* 暗色下阴影需要更重才可见 */
+  --shadow:
+    0 4px 8px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.5);
+  --shadow-hover:
+    0 12px 24px rgba(0, 0, 0, 0.4), 0 6px 12px rgba(0, 0, 0, 0.36), 0 3px 6px rgba(0, 0, 0, 0.32);
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  /* 全局移除所有元素的点击高亮 */
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--white);
+  color: var(--dark-gray);
+  font-family:
+    'Inter', 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji';
+  line-height: 1.7;
+  position: relative;
+  overflow-x: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition:
+    background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-color-scheme='dark'] body {
+  /* 暗色下亮字带暗色 text-shadow 会产生脏晕影 */
+  text-shadow: none;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, var(--pink-light) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, var(--teal-light) 0%, transparent 40%),
+    radial-gradient(circle at 40% 80%, var(--purple-light) 0%, transparent 40%);
+  animation: shiftColors 10s infinite alternate ease-in-out;
+  will-change: filter, opacity;
+  pointer-events: none;
+  opacity: 0.4;
+  z-index: -1;
+  transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-color-scheme='dark'] body::before {
+  /* 暗色下降低浓度，保持微光感而不冲淡前景 */
+  opacity: 0.18;
+}
+
+@keyframes shiftColors {
+  0% {
+    filter: hue-rotate(0deg) opacity(0.5);
+  }
+  100% {
+    filter: hue-rotate(30deg) opacity(1);
+  }
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 6px; /* 纵向滚动条宽度 */
+  height: 6px; /* 横向滚动条高度 */
+}
+
+::-webkit-scrollbar-track {
+  background: var(--off-white);
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--light-gray);
+  border-radius: 6px;
+  transition: var(--transition);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mid-gray);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* 鼠标选中文字 */
+::selection {
+  background: var(--main-light);
+  color: #1a1a1a;
+}
+
+[data-color-scheme='dark'] ::selection {
+  background: var(--main);
+  color: #101010;
+}
+
+/* 焦点样式 */
+:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+  border-radius: var(--border-radius-sm);
+}
+
+a {
+  color: var(--main);
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+
+a:hover {
+  color: var(--main-light);
+  text-decoration: none;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--dark-gray);
+  margin-top: 0;
+  line-height: 1.3;
+}
+
+/* 页面过渡动画（out-in 模式：离开+进入串行，控制总时长在 0.4s 内） */
+.page-enter-active,
+.page-leave-active {
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* 列表过渡动画
+   保持轻量：位移小、时长短、不用逐项 stagger（stagger 会让内容长时间不可见） */
+.list-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.list-enter-active {
+  transition: all 0.25s ease;
+}
+
+.list-leave-active {
+  opacity: 0;
+  position: fixed;
+}
+
+.list-move {
+  transition: transform 0.3s ease;
+}
+
+/* 渐变标题 */
+.cool-title {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: linear-gradient(135deg, var(--pink), var(--teal), var(--pink)) repeat;
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: subtleFlow 5s linear infinite;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  will-change: background-position;
+}
+
+@keyframes subtleFlow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 200% 100%; /* 移动一个完整周期 */
+  }
+}
+
+/* 用户偏好减弱动效时，关闭所有装饰性动画与过渡 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
