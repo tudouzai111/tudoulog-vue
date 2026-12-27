@@ -4,8 +4,17 @@
   gap: var(--spacing-sm);
 }
 
+/* 普通标签与 AI 辅助标签共用同一套基础样式，避免 span/button 默认值不同导致高度、间距不一致 */
 .tag,
 .selected-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  margin: 0;
+  height: auto;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   background: var(--off-white);
   border: 2px solid var(--light-gray);
@@ -42,13 +51,11 @@
 
 /* AI 辅助伪标签：样式同普通标签，只读，图标用主色区分 */
 .tag-ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
   cursor: default;
 }
 
 .tag-ai svg {
+  flex-shrink: 0;
   width: 12px;
   height: 12px;
   color: var(--main);
