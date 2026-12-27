@@ -71,7 +71,7 @@ defineProps<{
 .cover-wrapper {
   position: relative;
   width: 240px; /* 固定宽度 */
-  height: 100%;
+  align-self: stretch; /* 高度跟随卡片（图片绝对定位，需要它撑开） */
   flex-shrink: 0; /* 防止被压缩 */
   overflow: hidden;
   background: var(--light-gray);
