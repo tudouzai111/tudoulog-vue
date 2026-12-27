@@ -35,7 +35,9 @@ defineProps<{
             </span>
           </span>
         </div>
-        <slot name="tags" />
+        <div class="card-tags">
+          <slot name="tags" />
+        </div>
       </footer>
     </div>
   </article>
@@ -52,7 +54,7 @@ defineProps<{
   border: 1px solid var(--light-gray);
   overflow: hidden;
   transition: var(--transition);
-  height: 160px; /* 有封面时固定高度 */
+  min-height: 160px; /* 有封面时至少这个高度，标签多时可以撑高 */
 }
 
 /* 无封面：纯文字卡片，高度自适应 */
@@ -124,9 +126,10 @@ defineProps<{
 
 .card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-xs) var(--spacing-sm);
   margin-top: auto;
   padding-top: var(--spacing-sm);
   border-top: 1px solid var(--light-gray);
@@ -134,8 +137,20 @@ defineProps<{
 
 .card-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+/* 标签区域：空间不够时在内部换行，不挤压日期和统计 */
+.card-tags {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-xs);
   min-width: 0;
 }
 
@@ -166,6 +181,13 @@ defineProps<{
   flex-shrink: 0;
 }
 
+/* 中等屏幕：缩小封面，给内容区留出空间 */
+@media (max-width: 900px) {
+  .cover-wrapper {
+    width: 180px;
+  }
+}
+
 /* 响应式：小屏幕时恢复上下布局 */
 @media (max-width: 640px) {
   .article-card {
@@ -189,6 +211,10 @@ defineProps<{
     flex-direction: column;
     align-items: flex-start;
     gap: var(--spacing-xs);
+  }
+
+  .card-tags {
+    justify-content: flex-start;
   }
 }
 </style>
